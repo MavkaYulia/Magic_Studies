@@ -16,11 +16,13 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,13 +33,14 @@ import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 fun MagicTopAppBar(
     modifier: Modifier = Modifier,
     title: String = stringResource(id = R.string.app_name),
+    color: Color = MaterialTheme.colorScheme.background,
     onBackClick: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(color)
             .height(dimensionResource(id = R.dimen.height_large))
             .padding(horizontal = dimensionResource(id = R.dimen.padding_medium)),
         verticalAlignment = Alignment.CenterVertically
@@ -60,7 +63,7 @@ fun MagicTopAppBar(
 
             Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.padding_medium)))
 
-            MagicText(
+            Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium
             )

@@ -18,7 +18,7 @@ fun Modifier.dashedGridBackground(
 ) = drawBehind {
     val strokePx = strokeWidth.toPx()
     val pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashLength, gapLength), 0f)
-
+//TODO виправити цей файл сітку для фогу графіків
     // Горизонтальні пунктирні лінії
     val rowHeight = size.height / rows
     for (i in 0..rows) {

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -142,7 +143,7 @@ fun MagicPathTabSwitch(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(spacingSmall))
-                    MagicText(
+                    Text(
                         text = tab.title,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary

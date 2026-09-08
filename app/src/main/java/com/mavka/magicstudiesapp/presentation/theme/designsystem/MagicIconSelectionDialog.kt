@@ -1,5 +1,6 @@
 package com.mavka.magicstudiesapp.presentation.theme.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.mavka.magicstudiesapp.R
-import com.mavka.magicstudiesapp.presentation.theme.ui.MagicColor
+import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
 fun MagicIconSelectionDialog(
@@ -41,13 +42,13 @@ fun MagicIconSelectionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MagicColor.Parchment),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onPrimary),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(dimensionResource(R.dimen.padding_small)),
-            border = androidx.compose.foundation.BorderStroke(
+            border = BorderStroke(
                 dimensionResource(R.dimen.border),
-                MagicColor.FadedGold.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
             )
         ) {
             Column(
@@ -56,7 +57,7 @@ fun MagicIconSelectionDialog(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                MagicText(
+                Text(
                     text = stringResource(R.string.text_icon_piker)
                 )
 
@@ -92,8 +93,8 @@ fun MagicIconSelectionDialog(
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MagicColor.WaxSealRed,
-                        contentColor = MagicColor.Parchment
+                        containerColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(stringResource(R.string.dialog_cancel))
@@ -106,9 +107,18 @@ fun MagicIconSelectionDialog(
 @Preview(showBackground = true)
 @Composable
 private fun MagicIconSelectionDialogPreview() {
-    MagicIconSelectionDialog(
-        availableIcons = listOf(R.drawable.img_magic_9),
-        onDismiss = {},
-        onSelect = {}
-    )
+    MagicStudiesAppTheme() {
+        MagicIconSelectionDialog(
+            availableIcons = listOf(
+                R.drawable.img_magic_9,
+                R.drawable.img_magic_8,
+                R.drawable.img_magic_7,
+                R.drawable.img_magic_6,
+                R.drawable.img_magic_5,
+                R.drawable.img_magic_4
+            ),
+            onDismiss = {},
+            onSelect = {}
+        )
+    }
 }

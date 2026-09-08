@@ -1,21 +1,23 @@
 package com.mavka.magicstudiesapp.presentation.theme.designsystem
 
+import com.mavka.magicstudiesapp.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
 fun MagicTabHeader(
-    modifier: Modifier = Modifier,
     title: String,
-    subTitle: String
+    subTitle: String,
+    modifier: Modifier = Modifier
 ) {
 
     Column(
@@ -25,9 +27,9 @@ fun MagicTabHeader(
 
         MagicTitle(title)
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_tiny)))
 
-        MagicText(
+        Text(
             text = subTitle,
             style = MaterialTheme.typography.bodyMedium.copy(
                 color = MaterialTheme.colorScheme.onBackground.copy(

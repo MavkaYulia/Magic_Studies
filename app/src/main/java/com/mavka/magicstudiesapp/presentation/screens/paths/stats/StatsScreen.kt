@@ -56,7 +56,6 @@ import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicChartConta
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicDonutStats
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicFourGrid
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPeriodToggle
-import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicText
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicTitle
 import com.mavka.magicstudiesapp.presentation.theme.ui.ColorPalette
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
@@ -70,8 +69,6 @@ fun StatsScreen(
     StatsScreenContent(uiState = uiState)
 }
 
-//  TODO  позбутись домейн імпортів
-// TODO позбутись в дизайн системі моделів
 @Composable
 fun StatsScreenContent(
     uiState: StatsUiState
@@ -87,39 +84,43 @@ fun StatsScreenContent(
             .padding(dimensionResource(R.dimen.padding_large))
     ) {
         MagicTitle(title = stringResource(R.string.tab_stats))
-        MagicText(text = stringResource(R.string.detailed_analytics_of_thy_scholarly_pursuits))
+        Text(text = stringResource(R.string.detailed_analytics_of_thy_scholarly_pursuits))
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
 
+        val options = listOf(
+            stringResource(R.string.this_week),
+            stringResource(R.string.this_month)
+        )
+
         MagicPeriodToggle(
             selectedIndex = selectedPeriod,
+            options = options,
             onSelectionChange = { selectedPeriod = it }
         )
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
 
         MagicFourGrid(
-            items = listOf(
-                MagicCardData(
-                    icon = Icons.Outlined.AccessTime,
-                    value = "${uiState.totalQuestsCount}",
-                    label = "загальна кількість квестів"
-                ),
-                MagicCardData(
-                    icon = Icons.Outlined.RadioButtonChecked,
-                    value = "${uiState.completedPlannedTimeMinutes}",
-                    label = "кількість запланованого часу на виконані квести"
-                ),
-                MagicCardData(
-                    icon = Icons.Outlined.Timeline,
-                    value = "00",
-                    label = "фактичний загальний час всіх сесій за період"
-                ),
-                MagicCardData(
-                    icon = Icons.Default.School,
-                    value = "${uiState.estimationAccuracyPercentage}",
-                    label = "Точність естімації (фактичний vs запланований час)"
-                )
+            MagicCardData(
+                icon = Icons.Outlined.AccessTime,
+                value = "${uiState.totalQuestsCount}",
+                label = "загальна кількість квестів"
+            ),
+            MagicCardData(
+                icon = Icons.Outlined.RadioButtonChecked,
+                value = "${uiState.completedPlannedTimeMinutes}",
+                label = "кількість запланованого часу на виконані квести"
+            ),
+            MagicCardData(
+                icon = Icons.Outlined.Timeline,
+                value = "00",
+                label = "фактичний загальний час всіх сесій за період"
+            ),
+            MagicCardData(
+                icon = Icons.Default.School,
+                value = "${uiState.estimationAccuracyPercentage}",
+                label = "Точність естімації (фактичний vs запланований час)"
             )
         )
 

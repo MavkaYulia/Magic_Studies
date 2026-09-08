@@ -31,11 +31,11 @@ fun MagicProgressBar(
             .fillMaxWidth()
             .height(dimensionResource(R.dimen.height_small))
             .background(
-                color.copy(alpha = 0.15f),
+                color.copy(alpha = 0.2f),
                 MaterialTheme.shapes.small
             )
             .border(
-                dimensionResource(R.dimen.border) * 0.1f,
+                dimensionResource(R.dimen.border),
                 color.copy(alpha = 0.4f),
                 MaterialTheme.shapes.small
             )

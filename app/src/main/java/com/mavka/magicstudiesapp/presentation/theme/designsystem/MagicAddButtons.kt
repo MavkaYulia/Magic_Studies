@@ -25,9 +25,9 @@ import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
 fun MagicAddButtonExpanded(
+    modifier: Modifier = Modifier,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary
 ) {
@@ -57,14 +57,16 @@ fun MagicAddButtonExpanded(
 
 @Composable
 fun MagicAddButtonIcon(
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    iconColor: Color = MaterialTheme.colorScheme.onPrimary
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier
             .background(
-                color = MaterialTheme.colorScheme.primary,
+                color = containerColor,
                 shape = MaterialTheme.shapes.medium
             )
     ) {
@@ -72,7 +74,7 @@ fun MagicAddButtonIcon(
             imageVector = Icons.Default.Add,
             contentDescription = "Add",
             modifier = Modifier.size(dimensionResource(R.dimen.icon_size_medium)),
-            tint = MaterialTheme.colorScheme.onPrimary
+            tint = iconColor
         )
     }
 }
@@ -82,8 +84,8 @@ fun MagicAddButtonIcon(
 private fun MagicButtonsPreview() {
     MagicStudiesAppTheme {
         Column {
-            MagicAddButtonExpanded("Magic Add Button", {})
-            MagicAddButtonIcon({})
+            MagicAddButtonExpanded(label = "Magic Add Button", onClick = {})
+            MagicAddButtonIcon(onClick = {})
         }
     }
 }

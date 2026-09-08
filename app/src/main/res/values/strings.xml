@@ -19,5 +19,7 @@
     <string name="subject_distribution">SUBJECT DISTRIBUTION</string>
     <string name="no_data_available">No data available</string>
     <string name="detailed_analytics_of_thy_scholarly_pursuits">Detailed analytics of thy scholarly pursuits</string>
+    <string name="this_week">THIS WEEK</string>
+    <string name="this_month">THIS MONTH</string>
 
 </resources>

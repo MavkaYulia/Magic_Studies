@@ -46,7 +46,7 @@ fun MagicAddPathDialog(
     onDismiss: () -> Unit,
     onNext: (String, Color) -> Unit,
 ) {
-    var subjectName by remember { mutableStateOf("") }
+    var inputText by remember { mutableStateOf("") }
     var selectedColor by remember { mutableStateOf(ColorPalette.all.first()) }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -95,8 +95,8 @@ fun MagicAddPathDialog(
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_small)))
 
                 MagicTextField(
-                    value = subjectName,
-                    { subjectName = it },
+                    value = inputText,
+                    { inputText = it },
                     stringResource(R.string.dialog_hint_add_subject)
                 )
 
@@ -127,14 +127,14 @@ fun MagicAddPathDialog(
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
 
                 Button(
-                    onClick = { onNext(subjectName, selectedColor) },
+                    onClick = { onNext(inputText, selectedColor) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
                     shape = MaterialTheme.shapes.large,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    MagicText(
+                    Text(
                         text = stringResource(R.string.dialog_next),
                         color = MaterialTheme.colorScheme.background
                     )
