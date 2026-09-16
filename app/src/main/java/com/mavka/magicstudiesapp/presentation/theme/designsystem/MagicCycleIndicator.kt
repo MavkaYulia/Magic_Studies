@@ -1,4 +1,4 @@
-package com.mavka.magicstudiesapp.presentation.screens.timer.components
+package com.mavka.magicstudiesapp.presentation.theme.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
-fun CycleIndicator(
+fun MagicCycleIndicator(
     label: String,
     isSelected: Boolean,
     modifier: Modifier = Modifier
@@ -61,6 +59,17 @@ fun CycleIndicator(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
             color = onSurface
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun CycleIndicatorPreview() {
+    MagicStudiesAppTheme {
+        MagicCycleIndicator(
+            "test",
+            false
         )
     }
 }

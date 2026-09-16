@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Adjust
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -34,10 +31,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.mavka.magicstudiesapp.presentation.screens.timer.components.CycleIndicator
 import com.mavka.magicstudiesapp.presentation.screens.timer.components.MagicTimer
-import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicExpandedTopAppBar
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicCycleIndicator
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicExpandedBanner
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPlayButton
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPresetHeader
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPresetItem
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,12 +66,16 @@ fun TimerScreenContent(
 ) {
     Scaffold(
         topBar = {
-            MagicExpandedTopAppBar(
-                presets = uiState.presets,
-                selectedPreset = uiState.selectedPreset,
+            MagicExpandedBanner(
+                items = uiState.presets,
+                selectedItem = uiState.selectedPreset,
                 isExpanded = uiState.isTopAppBarExpanded,
                 onExpandClick = onToggleTopAppBar,
-                onPresetSelected = onSelectPreset
+                onItemClick = onSelectPreset,
+                headerContent = { MagicPomodoroPresetHeader(it) },
+                itemContent = { preset, isSelected ->
+                    MagicPomodoroPresetItem(preset, isSelected)
+                }
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -152,9 +155,9 @@ fun TimerScreenContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         repeat(uiState.totalCycles) { index ->
-                            CycleIndicator(
+                            MagicCycleIndicator(
                                 label = "Cycle ${index + 1}",
-                                isSelected = uiState.currentCycle == index + 1
+                                isSelected = (uiState.currentCycle == index + 1)
                             )
                         }
                     }
@@ -184,7 +187,7 @@ fun TimerScreenPreview() {
             ),
             onToggleTimer = {},
             onResetTimer = {},
-            onSelectPreset = {},
+            onSelectPreset = { _ -> },
             onToggleTopAppBar = {}
         )
     }
