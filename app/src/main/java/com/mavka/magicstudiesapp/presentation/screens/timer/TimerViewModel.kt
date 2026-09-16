@@ -1,5 +1,12 @@
 package com.mavka.magicstudiesapp.presentation.screens.timer
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Adjust
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -10,6 +17,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class PomodoroPreset(
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val focusTimeMinutes: Int
+)
+
+val defaultPomodoroPresets = listOf(
+    PomodoroPreset("CLASSIC POMODORO", "25 MIN FOCUS / 5 MIN REST", Icons.Default.Adjust, 25),
+    PomodoroPreset("DEEP FOCUS", "50 MIN FOCUS / 10 MIN REST", Icons.Default.NightsStay, 50),
+    PomodoroPreset("QUICK SPRINT", "15 MIN FOCUS / 3 MIN REST", Icons.Default.Bolt, 15),
+    PomodoroPreset("MARATHON", "90 MIN FOCUS / 20 MIN REST", Icons.Default.WbSunny, 90),
+    PomodoroPreset("CUSTOM INTERVALS", "SET THY OWN RHYTHM", Icons.Default.Settings, 25)
+)
+
 data class TimerUiState(
     val currentTimeMillis: Long = 25 * 60 * 1000L,
     val totalTimeMillis: Long = 25 * 60 * 1000L,
@@ -19,7 +41,10 @@ data class TimerUiState(
     val isRunning: Boolean = false,
     val focusTodayMinutes: Int = 0,
     val completedSessions: Int = 0,
-    val currentProgress: Int = 0 // For the "Current" card
+    val currentProgress: Int = 0,
+    val presets: List<PomodoroPreset> = defaultPomodoroPresets,
+    val selectedPreset: PomodoroPreset = defaultPomodoroPresets.first(),
+    val isTopAppBarExpanded: Boolean = false
 ) {
     val progress: Float
         get() = if (totalTimeMillis > 0) currentTimeMillis.toFloat() / totalTimeMillis else 0f
@@ -87,4 +112,23 @@ class TimerViewModel : ViewModel() {
             ) 
         }
     }
+
+    fun selectPreset(preset: PomodoroPreset) {
+        pauseTimer()
+        val newTimeMillis = preset.focusTimeMinutes * 60 * 1000L
+        _uiState.update { 
+            it.copy(
+                selectedPreset = preset,
+                currentTimeMillis = newTimeMillis,
+                totalTimeMillis = newTimeMillis,
+                isTopAppBarExpanded = false,
+                timerLabel = "Ready To Begin"
+            )
+        }
+    }
+
+    fun toggleTopAppBar() {
+        _uiState.update { it.copy(isTopAppBarExpanded = !it.isTopAppBarExpanded) }
+    }
 }
+
