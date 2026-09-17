@@ -3,7 +3,7 @@ package com.mavka.magicstudiesapp.data.repository
 import com.mavka.magicstudiesapp.data.mapper.IconMapper
 import com.mavka.magicstudiesapp.data.mapper.toDomain
 import com.mavka.magicstudiesapp.data.mapper.toEntity
-import com.mavka.magicstudiesapp.data.storage.PathDao
+import com.mavka.magicstudiesapp.data.storage.path.PathDao
 import com.mavka.magicstudiesapp.domain.models.PathModel
 import com.mavka.magicstudiesapp.domain.models.QuestModel
 import com.mavka.magicstudiesapp.domain.repository.PathRepository

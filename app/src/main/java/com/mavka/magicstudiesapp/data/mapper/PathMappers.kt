@@ -1,8 +1,8 @@
 package com.mavka.magicstudiesapp.data.mapper
 
-import com.mavka.magicstudiesapp.data.storage.PathEntity
-import com.mavka.magicstudiesapp.data.storage.PathWithQuests
-import com.mavka.magicstudiesapp.data.storage.QuestEntity
+import com.mavka.magicstudiesapp.data.storage.path.PathEntity
+import com.mavka.magicstudiesapp.data.storage.path.PathWithQuests
+import com.mavka.magicstudiesapp.data.storage.path.QuestEntity
 import com.mavka.magicstudiesapp.domain.models.PathModel
 import com.mavka.magicstudiesapp.domain.models.QuestModel
 

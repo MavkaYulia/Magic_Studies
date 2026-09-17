@@ -1,4 +1,4 @@
-package com.mavka.magicstudiesapp.data.storage
+package com.mavka.magicstudiesapp.data.storage.path
 
 import androidx.room.Dao
 import androidx.room.Insert

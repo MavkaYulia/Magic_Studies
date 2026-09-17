@@ -87,7 +87,7 @@ fun MagicAddPathDialog(
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
 
                 Text(
-                    text = stringResource(R.string.dialog_subtitle_add_subject),
+                    text = stringResource(R.string.dialog_subtitle_add_path),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -97,7 +97,7 @@ fun MagicAddPathDialog(
                 MagicTextField(
                     value = inputText,
                     { inputText = it },
-                    stringResource(R.string.dialog_hint_add_subject)
+                    stringResource(R.string.dialog_hint_add_path)
                 )
 
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))

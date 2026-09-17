@@ -7,8 +7,8 @@
     <string name="create_new_path">CREATE NEW PATH</string>
     <string name="new_path">ADD NEW PATH</string>
 
-    <string name="dialog_subtitle_add_subject">New Path Name</string>
-    <string name="dialog_hint_add_subject">e.g. Ancient Astronomy</string>
+    <string name="dialog_subtitle_add_path">New Path Name</string>
+    <string name="dialog_hint_add_path">e.g. Ancient Astronomy</string>
 
     <string name="new_quest">New Quest</string>
     <string name="subtitle_paths">%1$d paths · %2$d quests remaining</string>

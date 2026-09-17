@@ -22,7 +22,7 @@ import com.mavka.magicstudiesapp.presentation.screens.timer.defaultPomodoroPrese
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
-fun RowScope.MagicPomodoroPresetHeader(
+fun MagicPomodoroPresetHeader(
     preset: PomodoroPreset,
     modifier: Modifier = Modifier
 ) {
@@ -35,7 +35,7 @@ fun RowScope.MagicPomodoroPresetHeader(
 
     Spacer(modifier = Modifier.width(16.dp))
 
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.fillMaxWidth(1f)) {
         Text(
             text = preset.title,
             style = MaterialTheme.typography.titleMedium,
@@ -48,6 +48,7 @@ fun RowScope.MagicPomodoroPresetHeader(
         )
     }
 }
+// TODO винести як загальний елемент , а не спеціальний для помодоро
 
 @Composable
 fun RowScope.MagicPomodoroPresetItem(

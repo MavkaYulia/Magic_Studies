@@ -130,7 +130,7 @@ fun StatsScreenContent(
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
 
-        SubjectDistributionChart(uiState)
+        PathDistributionChart(uiState)
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
 
@@ -220,9 +220,9 @@ fun WeeklyStudyHoursChart() {
 }
 
 @Composable
-fun SubjectDistributionChart(uiState: StatsUiState) {
+fun PathDistributionChart(uiState: StatsUiState) {
     MagicChartContainer(
-        title = stringResource(R.string.subject_distribution),
+        title = stringResource(R.string.path_distribution),
         icon = Icons.Default.Book
     ) {
         if (uiState.paths.isEmpty()) {

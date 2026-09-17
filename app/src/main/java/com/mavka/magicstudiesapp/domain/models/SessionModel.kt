@@ -2,51 +2,50 @@ package com.mavka.magicstudiesapp.domain.models
 
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
 
 data class SessionModel(
     val id: Long = 0,
     val locationId: Long? = null,
-    val type: SessionType,
+    val plannedDurationMinutes: Int,
     val startAt: Instant,
     val endAt: Instant? = null,
-    val isCancelled: Boolean = false
+    val isInterrupted: Boolean = false,
+    val pathSegments: List<SessionPathSegment> = emptyList()
 ) {
-    private val localStartHour: Int
-        get() = startAt.atZone(ZoneId.systemDefault()).hour
-
-    val isMorningMagic: Boolean
-        get() = localStartHour in 5..11
-
-    val isNightSpell: Boolean
-        get() = localStartHour in 21..23 || localStartHour in 0..4
-
-    val hasLocation: Boolean
-        get() = locationId != null
-
     val isActive: Boolean
-        get() = endAt == null && !isCancelled
+        get() = endAt == null
 
-    val durationMinutes: Long?
-        get() = endAt?.let { Duration.between(startAt, it).toMinutes() }
-}
+    val currentActivePath: SessionPathSegment?
+        get() = pathSegments.firstOrNull { it.endAt == null }
 
-data class SessionType(
-    val category: SessionCategory,
-    val cycle: Int = 1
-){
-    val calculatedDurationMinutes: Int
-        get() = when (category) {
-            SessionCategory.CLASSIC_POMODORO -> 25 * cycle
-            SessionCategory.QUICK_SPRINT -> 15 * cycle
-            SessionCategory.DEEP_FOCUS -> 50 * cycle
-            SessionCategory.MARATHON -> 90 * cycle
+    val totalActualDurationMinutes: Long
+        get() {
+            val end = endAt ?: Instant.now()
+            return Duration.between(startAt, end).toMinutes()
         }
+
+
+    val timePerPathMinutes: Map<Int, Long>
+        get() = pathSegments
+            .groupBy { it.pathId }
+            .mapValues { (_, segments) -> segments.sumOf { it.durationMinutes } }
+
+
+    val isSuccessfullyCompleted: Boolean
+        get() = endAt != null && !isInterrupted && totalActualDurationMinutes >= plannedDurationMinutes
 }
 
-enum class SessionCategory {
-    CLASSIC_POMODORO,
-    DEEP_FOCUS,
-    QUICK_SPRINT,
-    MARATHON
+data class SessionPathSegment(
+    val id: Long = 0,
+    val sessionId: Long = 0,
+    val pathId: Int,
+    val startAt: Instant,
+    val endAt: Instant? = null,
+    val completedQuestIds: List<Int> = emptyList()
+) {
+    val durationMinutes: Long
+        get() {
+            val end = endAt ?: Instant.now()
+            return Duration.between(startAt, end).toMinutes()
+        }
 }

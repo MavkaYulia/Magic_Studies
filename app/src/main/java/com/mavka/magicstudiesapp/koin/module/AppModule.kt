@@ -3,10 +3,12 @@ package com.mavka.magicstudiesapp.koin.module
 import androidx.room.Room
 import com.mavka.magicstudiesapp.data.mapper.IconMapper
 import com.mavka.magicstudiesapp.data.repository.PathRepositoryImpl
+import com.mavka.magicstudiesapp.data.repository.SessionRepositoryImpl
 import com.mavka.magicstudiesapp.data.storage.AppDatabase
 import com.mavka.magicstudiesapp.domain.provider.PathIconProvider
 import com.mavka.magicstudiesapp.domain.provider.PathOverviewProvider
 import com.mavka.magicstudiesapp.domain.repository.PathRepository
+import com.mavka.magicstudiesapp.domain.repository.SessionRepository
 import com.mavka.magicstudiesapp.presentation.screens.paths.PathsViewModel
 import com.mavka.magicstudiesapp.presentation.screens.paths.details.DetailsViewModel
 import com.mavka.magicstudiesapp.presentation.screens.paths.stats.StatsViewModel
@@ -27,6 +29,7 @@ fun dataModule(applicationScope: CoroutineScope) = module {
     }
 
     single { get<AppDatabase>().pathDao() }
+    single { get<AppDatabase>().sessionDao() }
 
     single { IconMapper() }
     single<PathIconProvider> { get<IconMapper>() }
@@ -36,6 +39,13 @@ fun dataModule(applicationScope: CoroutineScope) = module {
             pathDao = get(),
             mapper = get(),
             scope = applicationScope
+        )
+    }
+
+    single<SessionRepository> {
+        SessionRepositoryImpl(
+            sessionDao = get(),
+            mapper = get()
         )
     }
 
