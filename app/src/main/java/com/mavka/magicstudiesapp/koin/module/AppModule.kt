@@ -7,11 +7,17 @@ import com.mavka.magicstudiesapp.data.repository.SessionRepositoryImpl
 import com.mavka.magicstudiesapp.data.storage.AppDatabase
 import com.mavka.magicstudiesapp.domain.provider.PathIconProvider
 import com.mavka.magicstudiesapp.domain.provider.PathOverviewProvider
+import com.mavka.magicstudiesapp.domain.provider.SessionProvider
 import com.mavka.magicstudiesapp.domain.repository.PathRepository
 import com.mavka.magicstudiesapp.domain.repository.SessionRepository
+import com.mavka.magicstudiesapp.domain.usecase.InterruptSessionUseCase
+import com.mavka.magicstudiesapp.domain.usecase.RecoverZombieSessionsUseCase
+import com.mavka.magicstudiesapp.domain.usecase.StartSessionUseCase
+import com.mavka.magicstudiesapp.domain.usecase.SwitchPathUseCase
 import com.mavka.magicstudiesapp.presentation.screens.paths.PathsViewModel
 import com.mavka.magicstudiesapp.presentation.screens.paths.details.DetailsViewModel
 import com.mavka.magicstudiesapp.presentation.screens.paths.stats.StatsViewModel
+import com.mavka.magicstudiesapp.presentation.screens.timer.TimerViewModel
 import kotlinx.coroutines.CoroutineScope
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
@@ -55,10 +61,22 @@ fun dataModule(applicationScope: CoroutineScope) = module {
             externalScope = applicationScope
         )
     }
+
+    single {
+        SessionProvider(
+            sessionRepository = get()
+        )
+    }
+
+    single { StartSessionUseCase(get(), androidContext()) }
+    single { SwitchPathUseCase(get()) }
+    single { InterruptSessionUseCase(get(), androidContext()) }
+    single { RecoverZombieSessionsUseCase(get()) }
 }
 
 val uiModule = module {
     viewModelOf(::PathsViewModel)
     viewModelOf(::DetailsViewModel)
     viewModelOf(::StatsViewModel)
+    viewModelOf(::TimerViewModel)
 }

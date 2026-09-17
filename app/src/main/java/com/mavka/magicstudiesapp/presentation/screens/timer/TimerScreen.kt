@@ -22,27 +22,34 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.mavka.magicstudiesapp.presentation.screens.timer.components.MagicTimer
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicCycleIndicator
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicExpandedBanner
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicIconPlate
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPlayButton
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPresetHeader
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPresetItem
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicSubTitle
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
+import com.mavka.magicstudiesapp.domain.models.PathModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimerScreen(
-    viewModel: TimerViewModel = viewModel()
+    viewModel: TimerViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     MagicStudiesAppTheme {
@@ -51,7 +58,8 @@ fun TimerScreen(
             onToggleTimer = viewModel::toggleTimer,
             onResetTimer = viewModel::resetTimer,
             onSelectPreset = viewModel::selectPreset,
-            onToggleTopAppBar = viewModel::toggleTopAppBar
+            onToggleTopAppBar = viewModel::toggleTopAppBar,
+            onSelectPath = viewModel::selectPath
         )
     }
 }
@@ -62,8 +70,11 @@ fun TimerScreenContent(
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit,
     onSelectPreset: (PomodoroPreset) -> Unit,
-    onToggleTopAppBar: () -> Unit
+    onToggleTopAppBar: () -> Unit,
+    onSelectPath: (PathModel) -> Unit
 ) {
+    var isPathSelectionExpanded by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             MagicExpandedBanner(
@@ -97,7 +108,39 @@ fun TimerScreenContent(
                 progress = uiState.progress
             )
 
-            Spacer(modifier = Modifier.height(56.dp))
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // Path Selection
+            MagicExpandedBanner(
+                items = uiState.paths,
+                selectedItem = uiState.selectedPath ?: uiState.paths.firstOrNull(),
+                isExpanded = isPathSelectionExpanded,
+                onExpandClick = { isPathSelectionExpanded = !isPathSelectionExpanded },
+                onItemClick = { path ->
+                    path?.let { onSelectPath(it) }
+                    isPathSelectionExpanded = false
+                },
+                headerContent = { path ->
+                    path?.let {
+                        MagicIconPlate(icon = it.icon, size = 24.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        MagicSubTitle(subtitle = it.title)
+                    } ?: Text("Select Path", style = MaterialTheme.typography.titleMedium)
+                },
+                itemContent = { path, isSelected ->
+                    path?.let {
+                        MagicIconPlate(icon = it.icon, size = 20.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = it.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(48.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -123,16 +166,6 @@ fun TimerScreenContent(
             }
 
             Spacer(modifier = Modifier.height(56.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                // TODO додати вибір потоку та шляху
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -183,12 +216,13 @@ fun TimerScreenPreview() {
                 totalCycles = 4,
                 focusTodayMinutes = 0,
                 completedSessions = 0,
-                currentProgress = 0
+                progress = 0f
             ),
             onToggleTimer = {},
             onResetTimer = {},
             onSelectPreset = { _ -> },
-            onToggleTopAppBar = {}
+            onToggleTopAppBar = {},
+            onSelectPath = {}
         )
     }
 }
