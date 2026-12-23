@@ -37,18 +37,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mavka.magicstudiesapp.R
-import com.mavka.magicstudiesapp.domain.models.Priority
 import com.mavka.magicstudiesapp.domain.models.PathModel
+import com.mavka.magicstudiesapp.domain.models.Priority
 import com.mavka.magicstudiesapp.domain.models.QuestModel
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicAddButtonIcon
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicFilterSection
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicIconPlate
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicModalBottomSheet
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicProgressBar
-import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicSectionTitle
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicQuestCard
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicSectionTitle
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicTitle
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicTopAppBar
+import com.mavka.magicstudiesapp.presentation.theme.toMagicPriority
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -89,9 +90,9 @@ fun DetailsScreenContent(
     onAddQuest: (String, Int, Priority) -> Unit,
     onDeletePath: () -> Unit,
 ) {
-    var newTaskName by remember { mutableStateOf("") }
-    var newTaskPriority by remember { mutableStateOf(Priority.NORMAL) }
-    var newTaskMinutes by remember { mutableStateOf("") }
+    var newQuestName by remember { mutableStateOf("") }
+    var newQuestPriority by remember { mutableStateOf(Priority.NORMAL) }
+    var newQuestMinutes by remember { mutableStateOf("") }
 
     val sheetState = rememberModalBottomSheetState()
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -103,21 +104,21 @@ fun DetailsScreenContent(
             containerColor = MaterialTheme.colorScheme.background
         ) {
             MagicModalBottomSheet(
-                name = newTaskName,
-                onNameChange = { newTaskName = it },
-                priority = newTaskPriority,
-                onPriorityChange = { newTaskPriority = it },
-                minutes = newTaskMinutes,
-                onMinutesChange = { newTaskMinutes = it },
+                name = newQuestName,
+                onNameChange = { newQuestName = it },
+                priority = newQuestPriority,
+                onPriorityChange = { newQuestPriority = it },
+                minutes = newQuestMinutes,
+                onMinutesChange = { newQuestMinutes = it },
                 onAdd = {
                     onAddQuest(
-                        newTaskName,
-                        newTaskMinutes.toIntOrNull() ?: 0,
-                        newTaskPriority
+                        newQuestName,
+                        newQuestMinutes.toIntOrNull() ?: 0,
+                        newQuestPriority
                     )
-                    newTaskName = ""
-                    newTaskMinutes = ""
-                    newTaskPriority = Priority.NORMAL
+                    newQuestName = ""
+                    newQuestMinutes = ""
+                    newQuestPriority = Priority.NORMAL
                     showBottomSheet = false
                 },
                 modifier = Modifier
@@ -204,10 +205,12 @@ fun DetailsScreenContent(
                     }
                     items(activeQuests) { quest ->
                         MagicQuestCard(
-                            task = quest,
+                            name = quest.name,
+                            isDone = quest.isDone,
+                            plannedTime = quest.plannedTime,
+                            priority = quest.priority.toMagicPriority(),
                             onToggleDone = { onToggleQuestDone(quest) },
-                            onDelete = { onDeleteQuest(quest.id) }
-                        )
+                            onDelete = { onDeleteQuest(quest.id) })
                     }
                 }
 
@@ -221,10 +224,12 @@ fun DetailsScreenContent(
                     }
                     items(completedQuests) { quest ->
                         MagicQuestCard(
-                            task = quest,
+                            name = quest.name,
+                            isDone = quest.isDone,
+                            plannedTime = quest.plannedTime,
+                            priority = quest.priority.toMagicPriority(),
                             onToggleDone = { onToggleQuestDone(quest) },
-                            onDelete = { onDeleteQuest(quest.id) }
-                        )
+                            onDelete = { onDeleteQuest(quest.id) })
                     }
                 }
 
@@ -250,7 +255,7 @@ fun PathHeader(
             .padding(vertical = dimensionResource(R.dimen.padding_small)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MagicIconPlate(icon = icon, size = R.dimen.icon_size_extra_large)
+        MagicIconPlate(icon = icon, size = dimensionResource(R.dimen.icon_size_extra_large))
 
         Spacer(modifier = Modifier.width(dimensionResource(R.dimen.padding_medium)))
 

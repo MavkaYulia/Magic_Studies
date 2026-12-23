@@ -1,4 +1,4 @@
-package com.mavka.magicstudiesapp.data.storage
+package com.mavka.magicstudiesapp.data.storage.path
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity

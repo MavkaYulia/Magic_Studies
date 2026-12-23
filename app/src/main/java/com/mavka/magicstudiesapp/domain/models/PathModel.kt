@@ -5,7 +5,8 @@ data class PathModel(
     val title: String,
     val icon: Int,
     val color: Int,
-    val quests: List<QuestModel>
+    val quests: List<QuestModel>,
+    val totalFocusTimeMinutes: Long = 0
 ) {
     val completedQuestsCount: Int get() = quests.count { it.isDone }
     val totalQuestsCount: Int get() = quests.size

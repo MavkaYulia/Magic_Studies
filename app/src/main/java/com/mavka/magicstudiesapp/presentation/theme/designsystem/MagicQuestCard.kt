@@ -22,34 +22,35 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import com.mavka.magicstudiesapp.R
-import com.mavka.magicstudiesapp.domain.models.Priority
-import com.mavka.magicstudiesapp.domain.models.QuestModel
-
-import androidx.compose.ui.graphics.graphicsLayer
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
 fun MagicQuestCard(
-    task: QuestModel,
+    name: String,
+    isDone: Boolean,
+    plannedTime: Int,
+    priority: MagicPriority,
     onToggleDone: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = if (task.isDone) {
+    val backgroundColor = if (isDone) {
         MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)
     } else {
-        when (task.priority) {
-            Priority.URGENT -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
+        when (priority) {
+            MagicPriority.URGENT -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
             else -> MaterialTheme.colorScheme.surface
         }
     }
@@ -75,7 +76,7 @@ fun MagicQuestCard(
                     .size(dimensionResource(R.dimen.icon_size_medium))
                     .clip(CircleShape)
                     .background(
-                        if (task.isDone) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.Transparent
+                        if (isDone) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else Color.Transparent
                     )
                     .border(
                         dimensionResource(R.dimen.border),
@@ -85,11 +86,11 @@ fun MagicQuestCard(
                     .clickable(onClick = onToggleDone),
                 contentAlignment = Alignment.Center
             ) {
-                if (task.isDone) {
+                if (isDone) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(dimensionResource(R.dimen.icon_size_small) * 0.9f),
+                        modifier = Modifier.size(dimensionResource(R.dimen.icon_size_extra_small)),
                         tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
@@ -98,14 +99,14 @@ fun MagicQuestCard(
             Spacer(modifier = Modifier.width(dimensionResource(R.dimen.padding_medium)))
 
             Column(modifier = Modifier.weight(1f)) {
-                MagicText(
-                    text = task.name,
+                Text(
+                    text = name,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None
+                        textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.graphicsLayer {
-                        if (task.isDone) alpha = 0.6f
+                        if (isDone) alpha = 0.6f
                     }
                 )
                 
@@ -114,17 +115,17 @@ fun MagicQuestCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))
                 ) {
-                    MagicPriorityBadge(priority = task.priority)
+                    MagicPriorityBadge(priority = priority)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Schedule,
                             contentDescription = null,
-                            modifier = Modifier.size(dimensionResource(R.dimen.icon_size_small) * 0.8f),
+                            modifier = Modifier.size(dimensionResource(R.dimen.icon_size_extra_small)),
                             tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
                         )
                         Spacer(modifier = Modifier.width(dimensionResource(R.dimen.padding_tiny)))
-                        MagicText(
-                            text = stringResource(R.string.duration_minutes, task.plannedTime),
+                        Text(
+                            text = stringResource(R.string.duration_minutes, plannedTime),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
                         )
@@ -148,7 +149,10 @@ fun MagicQuestCard(
 private fun MagicQuestCardPreview() {
     MagicStudiesAppTheme {
         MagicQuestCard(
-            task = QuestModel(name = "Magic Quest", priority = Priority.URGENT, plannedTime = 2, isDone = false),
+            name = "Magic Quest",
+            priority = MagicPriority.URGENT,
+            plannedTime = 2,
+            isDone = false,
             onToggleDone = {},
             onDelete = {}
         )

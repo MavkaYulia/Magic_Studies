@@ -22,6 +22,7 @@ object MagicColor {
 internal val MagicMaterialLightColorScheme = lightColorScheme(
     primary = MagicColor.ForestGreen,
     onPrimary = MagicColor.Parchment,
+    primaryContainer = MagicColor.OldPaper,
 
     secondary = MagicColor.WaxSealRed,
     onSecondary = MagicColor.CandleLight,

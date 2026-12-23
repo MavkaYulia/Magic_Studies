@@ -22,13 +22,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mavka.magicstudiesapp.R
-import com.mavka.magicstudiesapp.domain.models.PathModel
 import com.mavka.magicstudiesapp.domain.models.QuestModel
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicAddButtonExpanded
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicAddPathDialog
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicIconSelectionDialog
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPathCard
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicTabHeader
+import com.mavka.magicstudiesapp.presentation.theme.toMagicPriority
 import com.mavka.magicstudiesapp.presentation.theme.ui.ColorPalette
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 import org.koin.androidx.compose.koinViewModel
@@ -130,10 +130,17 @@ fun PathsScreenContent(
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))
         ) {
             items(uiState.paths) { path ->
-
                 MagicPathCard(
-                    pathModel = path,
-                    onDetailsClicked = { onPathClick(path.id) }
+                    title = path.title,
+                    image = path.icon,
+                    priority = path.getPriority.toMagicPriority(),
+                    progress = path.progress,
+                    color = ColorPalette.getAt(path.color),
+                    completedQuestsCount = path.completedQuestsCount,
+                    totalQuestsCount = path.totalQuestsCount,
+                    totalPlannedTimeMinutes = path.totalPlannedTimeMinutes,
+                    taskRemaining = path.remaining,
+                    onDetailsClicked = { onPathClick(path.id) },
                 )
             }
         }
@@ -145,7 +152,7 @@ fun PathsScreenContent(
 private fun PathScreenPreview() {
 
     val mockPaths = listOf(
-        PathModel(
+        com.mavka.magicstudiesapp.domain.models.PathModel(
             title = "Path1",
             icon = R.drawable.img_magic_9,
             quests = listOf(
@@ -154,7 +161,7 @@ private fun PathScreenPreview() {
             ),
             color = 4
         ),
-        PathModel(
+        com.mavka.magicstudiesapp.domain.models.PathModel(
             title = "Path2",
             icon = R.drawable.img_magic_9,
             quests = listOf(
@@ -162,7 +169,7 @@ private fun PathScreenPreview() {
             ),
             color = 2
         ),
-        PathModel(
+        com.mavka.magicstudiesapp.domain.models.PathModel(
             title = "Path3",
             icon = R.drawable.img_magic_9,
             quests = emptyList(),

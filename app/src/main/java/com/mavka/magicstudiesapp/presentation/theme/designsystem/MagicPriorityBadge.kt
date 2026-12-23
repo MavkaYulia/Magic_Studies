@@ -2,6 +2,7 @@ package com.mavka.magicstudiesapp.presentation.theme.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,35 +18,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mavka.magicstudiesapp.R
-import com.mavka.magicstudiesapp.domain.models.Priority
-
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.tooling.preview.Preview
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
+enum class MagicPriority {
+    URGENT,
+    NORMAL,
+    LOW
+}
 @Composable
-fun MagicPriorityBadge(priority: Priority, modifier: Modifier = Modifier) {
+fun MagicPriorityBadge(priority: MagicPriority, modifier: Modifier = Modifier) {
 
     val (color, icon, label) = when (priority) {
-        Priority.URGENT -> Triple(
+        MagicPriority.URGENT -> Triple(
             MaterialTheme.colorScheme.error,
             Icons.Default.LocalFireDepartment,
             stringResource(R.string.urgent)
         )
 
-        Priority.NORMAL -> Triple(
+        MagicPriority.NORMAL -> Triple(
             MaterialTheme.colorScheme.outlineVariant,
             Icons.Default.Flag,
             stringResource(R.string.normal)
         )
 
-        Priority.LOW -> Triple(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+        MagicPriority.LOW -> Triple(
+            MaterialTheme.colorScheme.primary,
             Icons.Default.Remove,
             stringResource(R.string.low)
         )
@@ -57,7 +60,7 @@ fun MagicPriorityBadge(priority: Priority, modifier: Modifier = Modifier) {
             .background(color.copy(alpha = 0.2f))
             .padding(
                 horizontal = dimensionResource(R.dimen.padding_small),
-                vertical = dimensionResource(R.dimen.padding_tiny) / 2
+                vertical = dimensionResource(R.dimen.padding_extra_tiny)
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_tiny))
@@ -65,7 +68,7 @@ fun MagicPriorityBadge(priority: Priority, modifier: Modifier = Modifier) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(dimensionResource(R.dimen.icon_size_small) * 0.7f),
+            modifier = Modifier.size(dimensionResource(R.dimen.icon_size_extra_small)),
             tint = color
         )
         Text(
@@ -81,10 +84,9 @@ fun MagicPriorityBadge(priority: Priority, modifier: Modifier = Modifier) {
 private fun MagicPriorityBadgePreview() {
     MagicStudiesAppTheme {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MagicPriorityBadge(priority = Priority.URGENT)
-            MagicPriorityBadge(priority = Priority.NORMAL)
-            MagicPriorityBadge(priority = Priority.LOW)
+            MagicPriorityBadge(priority = MagicPriority.URGENT)
+            MagicPriorityBadge(priority = MagicPriority.NORMAL)
+            MagicPriorityBadge(priority = MagicPriority.LOW)
         }
     }
 }
-
