@@ -18,13 +18,15 @@ data class SessionEntity(
     @ColumnInfo(name = "location_id")
     val locationId: Long? = null,
     @ColumnInfo(name = "planned_duration_minutes")
-    val plannedDurationMinutes: Int,
+    val plannedDurationMinutes: Int? = null,
     @ColumnInfo(name = "start_at")
     val startAt: Instant,
     @ColumnInfo(name = "end_at")
     val endAt: Instant? = null,
     @ColumnInfo(name = "is_interrupted")
-    val isInterrupted: Boolean = false
+    val isInterrupted: Boolean = false,
+    @ColumnInfo(name = "paused_duration_ms")
+    val pausedDurationMs: Long = 0L
 )
 
 @Entity(
@@ -60,5 +62,7 @@ data class SessionPathSegmentEntity(
     @ColumnInfo(name = "end_at")
     val endAt: Instant? = null,
     @ColumnInfo(name = "completed_quest_ids")
-    val completedQuestIds: List<Int> = emptyList()
+    val completedQuestIds: List<Int> = emptyList(),
+    @ColumnInfo(name = "paused_duration_ms")
+    val pausedDurationMs: Long = 0L
 )

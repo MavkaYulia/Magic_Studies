@@ -113,4 +113,18 @@ interface SessionDao {
             updateSegment(it.copy(endAt = endAt))
         }
     }
+
+    @Transaction
+    suspend fun finishSessionAtTime(sessionId: Long, endAt: Instant, isInterrupted: Boolean, pausedDurationMs: Long? = null) {
+        val session = getSessionById(sessionId)
+        session?.let {
+            val finalPausedMs = pausedDurationMs ?: it.pausedDurationMs
+            updateSession(it.copy(endAt = endAt, isInterrupted = isInterrupted, pausedDurationMs = finalPausedMs))
+        }
+        val activeSegment = getActivePathSegment(sessionId)
+        activeSegment?.let {
+            val finalPausedMs = pausedDurationMs ?: it.pausedDurationMs
+            updateSegment(it.copy(endAt = endAt, pausedDurationMs = finalPausedMs))
+        }
+    }
 }

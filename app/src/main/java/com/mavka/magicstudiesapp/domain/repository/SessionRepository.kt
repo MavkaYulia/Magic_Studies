@@ -3,6 +3,7 @@ package com.mavka.magicstudiesapp.domain.repository
 import com.mavka.magicstudiesapp.domain.models.PathModel
 import com.mavka.magicstudiesapp.domain.models.SessionModel
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 
 interface SessionRepository {
 
@@ -15,10 +16,10 @@ interface SessionRepository {
     /** Одноразове отримання активної сесії для службових перевірок при старті */
     suspend fun getActiveSession(): SessionModel?
 
-    /** Створює нову сесію в БД та її перший SessionPathSegment */
+    /** Створює нову сесію в БД та її перший SessionSubjectSegment (plannedDurationMinutes = null для секундоміра) */
     suspend fun startSession(
         locationId: Long?,
-        plannedDurationMinutes: Int,
+        plannedDurationMinutes: Int?,
         initialPathId: Int
     ): Long
 
@@ -31,6 +32,9 @@ interface SessionRepository {
     /** Успішне завершення: ставить planned endAt, isInterrupted = false, закриває сегмент */
     suspend fun finishSession(sessionId: Long)
 
+    /** Завершення на довільну вказану мітку часу (із коригуванням паузи у разі редагування кінця) */
+    suspend fun finishSessionAtTime(sessionId: Long, endAt: Instant, isInterrupted: Boolean, pausedDurationMs: Long? = null)
+
     /** Дострокове переривання: ставить endAt = Instant.now(), isInterrupted = true, закриває сегмент */
     suspend fun interruptSession(sessionId: Long)
 
@@ -42,4 +46,22 @@ interface SessionRepository {
 
     /** Отримує список предметів з вирахуваним часом фокусу */
     fun observePathsWithFocusTime(): Flow<List<PathModel>>
+
+    /** Підраховує фокус-час за сьогодні у хвилинах */
+    fun observeFocusTimeTodayMinutes(): Flow<Int>
+
+    /** Кількість завершених сесій за сьогодні */
+    fun observeCompletedSessionsTodayCount(): Flow<Int>
+
+    /** Загальна кількість завершених сесій */
+    fun observeTotalCompletedSessionsCount(): Flow<Int>
+
+    /** Загальний фокус-час у годинах (безпечно, >= 0.0) */
+    fun observeTotalFocusHours(): Flow<Double>
+
+    /** Розподіл фокус-часу у хвилинах за предметами (Path) */
+    fun observePerPathFocusTimeMinutes(): Flow<Map<Int, Long>>
+
+    /** Розподіл фокус-часу у хвилинах за локаціями */
+    fun observePerLocationFocusTimeMinutes(): Flow<Map<Long, Long>>
 }

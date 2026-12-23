@@ -1,8 +1,8 @@
 package com.mavka.magicstudiesapp.data.repository
 
+import com.mavka.magicstudiesapp.data.mapper.IconMapper
 import com.mavka.magicstudiesapp.data.mapper.toDomain
 import com.mavka.magicstudiesapp.data.mapper.toEntity
-import com.mavka.magicstudiesapp.data.mapper.IconMapper
 import com.mavka.magicstudiesapp.data.storage.session.SessionDao
 import com.mavka.magicstudiesapp.data.storage.session.SessionEntity
 import com.mavka.magicstudiesapp.data.storage.session.SessionPathSegmentEntity
@@ -12,6 +12,8 @@ import com.mavka.magicstudiesapp.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 class SessionRepositoryImpl(
     private val sessionDao: SessionDao,
@@ -29,30 +31,24 @@ class SessionRepositoryImpl(
     }
 
     override suspend fun getActiveSession(): SessionModel? {
-        // Since getActiveSession in DAO only returns SessionEntity, 
-        // we might need a method to get SessionWithSegments by ID or similar
-        // if we want the full model. But for "service checks" maybe entity is enough?
-        // Let's implement it properly to return the full model if needed.
         return sessionDao.getActiveSession()?.let { sessionEntity ->
             val segments = sessionDao.getActivePathSegment(sessionEntity.id)?.let { listOf(it) } ?: emptyList()
-            // This is a bit simplified, but getActiveSession usually just checks if one exists.
-            // If we need ALL segments, we should fetch them.
-            // For now, let's just return what's active.
             SessionModel(
                 id = sessionEntity.id,
                 locationId = sessionEntity.locationId,
                 plannedDurationMinutes = sessionEntity.plannedDurationMinutes,
                 startAt = sessionEntity.startAt,
                 endAt = sessionEntity.endAt,
-                isInterrupted = sessionEntity.isInterrupted
-                // pathSegments will be empty or we fetch them
+                isInterrupted = sessionEntity.isInterrupted,
+                pausedDurationMs = sessionEntity.pausedDurationMs,
+                subjectSegments = segments.map { it.toDomain() }
             )
         }
     }
 
     override suspend fun startSession(
         locationId: Long?,
-        plannedDurationMinutes: Int,
+        plannedDurationMinutes: Int?,
         initialPathId: Int
     ): Long {
         val now = Instant.now()
@@ -62,7 +58,7 @@ class SessionRepositoryImpl(
             startAt = now
         )
         val initialSegment = SessionPathSegmentEntity(
-            sessionId = 0, // Will be set by DAO transaction
+            sessionId = 0,
             pathId = initialPathId,
             startAt = now
         )
@@ -86,6 +82,15 @@ class SessionRepositoryImpl(
 
     override suspend fun finishSession(sessionId: Long) {
         sessionDao.finishSession(sessionId, Instant.now(), false)
+    }
+
+    override suspend fun finishSessionAtTime(
+        sessionId: Long,
+        endAt: Instant,
+        isInterrupted: Boolean,
+        pausedDurationMs: Long?
+    ) {
+        sessionDao.finishSessionAtTime(sessionId, endAt, isInterrupted, pausedDurationMs)
     }
 
     override suspend fun interruptSession(sessionId: Long) {
@@ -112,6 +117,56 @@ class SessionRepositoryImpl(
                     totalFocusTimeMinutes = (pathWithStats.totalFocusTimeMillis ?: 0L) / 60000
                 )
             }
+        }
+    }
+
+    override fun observeFocusTimeTodayMinutes(): Flow<Int> {
+        val startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()
+        return observeAllSessions().map { sessions ->
+            sessions
+                .filter { it.startAt.isAfter(startOfToday) && !it.isInterrupted }
+                .sumOf { it.totalActualDurationMinutes.toInt() }
+        }
+    }
+
+    override fun observeCompletedSessionsTodayCount(): Flow<Int> {
+        val startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()
+        return observeAllSessions().map { sessions ->
+            sessions.count { it.startAt.isAfter(startOfToday) && !it.isInterrupted && it.endAt != null }
+        }
+    }
+
+    override fun observeTotalCompletedSessionsCount(): Flow<Int> {
+        return observeAllSessions().map { sessions ->
+            sessions.count { !it.isInterrupted && it.endAt != null }
+        }
+    }
+
+    override fun observeTotalFocusHours(): Flow<Double> {
+        return observeAllSessions().map { sessions ->
+            val totalMinutes = sessions.filter { !it.isInterrupted }.sumOf { it.totalActualDurationMinutes }
+            (totalMinutes / 60.0).coerceAtLeast(0.0)
+        }
+    }
+
+    override fun observePerPathFocusTimeMinutes(): Flow<Map<Int, Long>> {
+        return observeAllSessions().map { sessions ->
+            val map = mutableMapOf<Int, Long>()
+            sessions.forEach { session ->
+                session.timePerPathMinutes.forEach { (pathId, minutes) ->
+                    map[pathId] = (map[pathId] ?: 0L) + minutes
+                }
+            }
+            map
+        }
+    }
+
+    override fun observePerLocationFocusTimeMinutes(): Flow<Map<Long, Long>> {
+        return observeAllSessions().map { sessions ->
+            sessions
+                .filter { it.locationId != null }
+                .groupBy { it.locationId!! }
+                .mapValues { (_, list) -> list.sumOf { it.totalActualDurationMinutes } }
         }
     }
 }

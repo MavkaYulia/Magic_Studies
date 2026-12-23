@@ -4,7 +4,7 @@ import com.mavka.magicstudiesapp.data.storage.session.SessionEntity
 import com.mavka.magicstudiesapp.data.storage.session.SessionPathSegmentEntity
 import com.mavka.magicstudiesapp.data.storage.session.SessionWithSegments
 import com.mavka.magicstudiesapp.domain.models.SessionModel
-import com.mavka.magicstudiesapp.domain.models.SessionPathSegment
+import com.mavka.magicstudiesapp.domain.models.SessionSubjectSegment
 
 fun SessionWithSegments.toDomain(): SessionModel {
     return SessionModel(
@@ -14,18 +14,20 @@ fun SessionWithSegments.toDomain(): SessionModel {
         startAt = this.session.startAt,
         endAt = this.session.endAt,
         isInterrupted = this.session.isInterrupted,
-        pathSegments = this.pathSegments.map { it.toDomain() }
+        subjectSegments = this.pathSegments.map { it.toDomain() },
+        pausedDurationMs = this.session.pausedDurationMs
     )
 }
 
-fun SessionPathSegmentEntity.toDomain(): SessionPathSegment {
-    return SessionPathSegment(
+fun SessionPathSegmentEntity.toDomain(): SessionSubjectSegment {
+    return SessionSubjectSegment(
         id = this.id,
         sessionId = this.sessionId,
         pathId = this.pathId,
         startAt = this.startAt,
         endAt = this.endAt,
-        completedQuestIds = this.completedQuestIds
+        completedSubQuestIds = this.completedQuestIds,
+        pausedDurationMs = this.pausedDurationMs
     )
 }
 
@@ -36,17 +38,19 @@ fun SessionModel.toEntity(): SessionEntity {
         plannedDurationMinutes = this.plannedDurationMinutes,
         startAt = this.startAt,
         endAt = this.endAt,
-        isInterrupted = this.isInterrupted
+        isInterrupted = this.isInterrupted,
+        pausedDurationMs = this.pausedDurationMs
     )
 }
 
-fun SessionPathSegment.toEntity(): SessionPathSegmentEntity {
+fun SessionSubjectSegment.toEntity(): SessionPathSegmentEntity {
     return SessionPathSegmentEntity(
         id = this.id,
         sessionId = this.sessionId,
         pathId = this.pathId,
         startAt = this.startAt,
         endAt = this.endAt,
-        completedQuestIds = this.completedQuestIds
+        completedQuestIds = this.completedSubQuestIds,
+        pausedDurationMs = this.pausedDurationMs
     )
 }

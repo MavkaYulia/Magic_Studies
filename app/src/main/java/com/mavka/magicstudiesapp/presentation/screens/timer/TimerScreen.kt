@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.koin.androidx.compose.koinViewModel
+import com.mavka.magicstudiesapp.domain.models.PathModel
 import com.mavka.magicstudiesapp.presentation.screens.timer.components.MagicTimer
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicCycleIndicator
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicExpandedBanner
@@ -44,7 +44,7 @@ import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPr
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPresetItem
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicSubTitle
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
-import com.mavka.magicstudiesapp.domain.models.PathModel
+import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +57,7 @@ fun TimerScreen(
             uiState = uiState,
             onToggleTimer = viewModel::toggleTimer,
             onResetTimer = viewModel::resetTimer,
+            onSkipTimer = viewModel::skipTimer,
             onSelectPreset = viewModel::selectPreset,
             onToggleTopAppBar = viewModel::toggleTopAppBar,
             onSelectPath = viewModel::selectPath
@@ -69,11 +70,13 @@ fun TimerScreenContent(
     uiState: TimerUiState,
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit,
+    onSkipTimer: () -> Unit,
     onSelectPreset: (PomodoroPreset) -> Unit,
     onToggleTopAppBar: () -> Unit,
     onSelectPath: (PathModel) -> Unit
 ) {
     var isPathSelectionExpanded by remember { mutableStateOf(false) }
+    val isOpenEnded = uiState.timerState.plan.isOpenEnded
 
     Scaffold(
         topBar = {
@@ -104,8 +107,8 @@ fun TimerScreenContent(
             MagicTimer(
                 timeText = uiState.formattedTime,
                 statusText = uiState.timerLabel,
-                cycleText = "Cycle ${uiState.currentCycle} of ${uiState.totalCycles}",
-                progress = uiState.progress
+                cycleText = if (isOpenEnded) "" else "Cycle ${uiState.currentCycle} of ${uiState.totalCycles}",
+                progress = if (isOpenEnded) 1f else uiState.progress
             )
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -153,45 +156,49 @@ fun TimerScreenContent(
                 )
 
                 MagicPlayButton(
-                    icon = if (uiState.isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    icon = if (uiState.isRunning && !uiState.timerState.isPaused) Icons.Default.Pause else Icons.Default.PlayArrow,
                     onClick = onToggleTimer,
                     isLarge = true,
                     backgroundColor = MaterialTheme.colorScheme.primary
                 )
 
-                MagicPlayButton(
-                    icon = Icons.Default.SkipNext,
-                    onClick = { /* TODO */ }
-                )
+                if (!isOpenEnded) {
+                    MagicPlayButton(
+                        icon = Icons.Default.SkipNext,
+                        onClick = onSkipTimer
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(56.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                ),
-                shape = MaterialTheme.shapes.extraLarge,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        "SESSION CYCLES",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        repeat(uiState.totalCycles) { index ->
-                            MagicCycleIndicator(
-                                label = "Cycle ${index + 1}",
-                                isSelected = (uiState.currentCycle == index + 1)
-                            )
+            if (!isOpenEnded) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    ),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            "SESSION CYCLES",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            repeat(uiState.totalCycles) { index ->
+                                MagicCycleIndicator(
+                                    label = "Cycle ${index + 1}",
+                                    isSelected = (uiState.currentCycle == index + 1)
+                                )
+                            }
                         }
                     }
                 }
@@ -201,7 +208,6 @@ fun TimerScreenContent(
         }
     }
 }
-
 
 @Preview(showBackground = true)
 @Composable
@@ -220,6 +226,7 @@ fun TimerScreenPreview() {
             ),
             onToggleTimer = {},
             onResetTimer = {},
+            onSkipTimer = {},
             onSelectPreset = { _ -> },
             onToggleTopAppBar = {},
             onSelectPath = {}
