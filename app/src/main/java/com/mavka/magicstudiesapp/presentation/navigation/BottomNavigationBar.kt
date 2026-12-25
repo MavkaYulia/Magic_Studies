@@ -10,27 +10,41 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
-
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 
 @Composable
 fun BottomNavigationBar(navController: NavController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val destination = navBackStackEntry?.destination
 
+    BottomNavigationBarContent(
+        isSelected = { route -> destination?.hasRoute(route::class) == true },
+        onItemClick = { screen, isSelected -> handleNavigation(navController, screen, isSelected) }
+    )
+}
+
+@Composable
+fun BottomNavigationBarContent(
+    isSelected: (Screen) -> Boolean,
+    onItemClick: (Screen, Boolean) -> Unit
+) {
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.primary
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp
     ) {
         navigationItems.forEach { item ->
-            val isSelected = destination?.hasRoute(item.route::class) == true
+            val selected = isSelected(item.route)
             NavigationBarItem(
-                selected = isSelected,
-                onClick = { handleNavigation(navController, item.route, isSelected) },
+                selected = selected,
+                onClick = { onItemClick(item.route, selected) },
                 icon = {
                     Icon(
                         imageVector = item.icon,
@@ -41,15 +55,16 @@ fun BottomNavigationBar(navController: NavController) {
                 label = {
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    unselectedIconColor = MaterialTheme.colorScheme.secondary,
-                    unselectedTextColor = MaterialTheme.colorScheme.secondary,
-                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer
                 )
             )
         }
@@ -65,5 +80,16 @@ private fun handleNavigation(navController: NavController, screen: Screen, isSel
             launchSingleTop = true
             restoreState = true
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun BottomNavigationBarPreview() {
+    MagicStudiesAppTheme {
+        BottomNavigationBarContent(
+            isSelected = { route -> route is Screen.Timer },
+            onItemClick = { _, _ -> }
+        )
     }
 }

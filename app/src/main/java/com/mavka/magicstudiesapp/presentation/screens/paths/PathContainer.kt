@@ -11,8 +11,6 @@ import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.mavka.magicstudiesapp.R
 import com.mavka.magicstudiesapp.presentation.screens.paths.stats.StatsScreen
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPathTabSwitch
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.PathTab
@@ -23,8 +21,8 @@ fun PathContainer(
     onPathClick: (Int) -> Unit
 ) {
     val tabs = listOf(
-        PathTab(stringResource(id = R.string.tab_paths), Icons.Default.Book),
-        PathTab(stringResource(id = R.string.tab_stats), Icons.Default.QueryStats)
+        PathTab("Paths", Icons.Default.Book),
+        PathTab("Tome", Icons.Default.QueryStats)
     )
     val pagerState = rememberPagerState { tabs.size }
     val coroutineScope = rememberCoroutineScope()

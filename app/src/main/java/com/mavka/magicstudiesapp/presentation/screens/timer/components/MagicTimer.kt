@@ -3,10 +3,12 @@ package com.mavka.magicstudiesapp.presentation.screens.timer.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,38 +30,38 @@ fun MagicTimer(
     modifier: Modifier = Modifier,
     timeText: String,
     statusText: String,
-    cycleText: String,
+    cycleText: String = "",
     progress: Float
 ) {
-    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
-    val primary = MaterialTheme.colorScheme.primary
+    val outlineVariant = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val progressColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
     val onSurface = MaterialTheme.colorScheme.onSurface
 
     Box(
-        modifier = modifier.size(320.dp),
+        modifier = modifier.size(290.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Drawing the circles and progress
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Dashed outer circle
+            // Inner dashed circle
             drawCircle(
                 color = outlineVariant,
+                radius = size.minDimension / 2 - 28.dp.toPx(),
                 style = Stroke(
-                    width = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                    width = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
                 )
             )
 
-            // Solid inner circle (the one that progress follows)
+            // Outer progress track background
             drawCircle(
-                color = outlineVariant.copy(alpha = 0.5f),
-                radius = size.minDimension / 2 - 20.dp.toPx(),
-                style = Stroke(width = 1.dp.toPx())
+                color = outlineVariant.copy(alpha = 0.3f),
+                radius = size.minDimension / 2 - 10.dp.toPx(),
+                style = Stroke(width = 4.dp.toPx())
             )
 
-            // Progress arc
+            // Outer progress arc
             drawArc(
-                color = primary,
+                color = progressColor,
                 startAngle = -90f,
                 sweepAngle = 360f * progress,
                 useCenter = false,
@@ -68,10 +70,10 @@ fun MagicTimer(
                     cap = StrokeCap.Round
                 ),
                 size = size.copy(
-                    width = size.width - 40.dp.toPx(),
-                    height = size.height - 40.dp.toPx()
+                    width = size.width - 20.dp.toPx(),
+                    height = size.height - 20.dp.toPx()
                 ),
-                topLeft = Offset(20.dp.toPx(), 20.dp.toPx())
+                topLeft = Offset(10.dp.toPx(), 10.dp.toPx())
             )
         }
 
@@ -80,28 +82,28 @@ fun MagicTimer(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = Icons.Default.Timer,
+                imageVector = Icons.Outlined.Timer,
                 contentDescription = null,
-                tint = onSurface,
-                modifier = Modifier.size(28.dp)
+                tint = onSurface.copy(alpha = 0.8f),
+                modifier = Modifier.size(26.dp)
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = timeText,
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 90.sp),
-                color = onSurface,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 72.sp,
+                    fontWeight = FontWeight.Normal
+                ),
                 color = onSurface
             )
 
+            Spacer(modifier = Modifier.height(2.dp))
+
             Text(
-                text = cycleText,
-                style = MaterialTheme.typography.bodyLarge,
+                text = statusText,
+                style = MaterialTheme.typography.titleMedium,
                 color = onSurface.copy(alpha = 0.7f)
             )
         }
@@ -113,9 +115,9 @@ fun MagicTimer(
 fun TimerScreenPreview() {
     MagicStudiesAppTheme {
         MagicTimer(
-            timeText = "test",
-            statusText = "uiState.timerLabel",
-            cycleText = "Cycle talCycles}",
+            timeText = "25:00",
+            statusText = "Ready to begin",
+            cycleText = "",
             progress = 0.3f
         )
     }
