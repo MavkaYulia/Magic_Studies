@@ -10,25 +10,18 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mavka.magicstudiesapp.data.service.SoundAndVibrationManager
 import com.mavka.magicstudiesapp.domain.models.DefaultSessionPresets
 import com.mavka.magicstudiesapp.domain.models.PathModel
 import com.mavka.magicstudiesapp.domain.models.SessionPreset
 import com.mavka.magicstudiesapp.domain.models.toTimerPlan
-import com.mavka.magicstudiesapp.domain.provider.SessionProvider
 import com.mavka.magicstudiesapp.domain.repository.PathRepository
 import com.mavka.magicstudiesapp.domain.repository.SessionRepository
 import com.mavka.magicstudiesapp.domain.repository.TimerSettingsRepository
-import com.mavka.magicstudiesapp.domain.timer.TimerEffect
+import com.mavka.magicstudiesapp.domain.timer.TimerEngine
 import com.mavka.magicstudiesapp.domain.timer.TimerEvent
 import com.mavka.magicstudiesapp.domain.timer.TimerPhase
 import com.mavka.magicstudiesapp.domain.timer.TimerState
-import com.mavka.magicstudiesapp.domain.timer.reduceTimerState
-import com.mavka.magicstudiesapp.domain.usecase.InterruptSessionUseCase
-import com.mavka.magicstudiesapp.domain.usecase.StartSessionUseCase
 import com.mavka.magicstudiesapp.domain.usecase.SwitchPathUseCase
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,7 +35,7 @@ data class PomodoroPreset(
     val title: String,
     val description: String,
     val icon: ImageVector,
-    val focusTimeMinutes: Int?
+    val focusTimeMinutes: Int?,
 )
 
 fun SessionPreset.toPomodoroPreset(): PomodoroPreset {
@@ -58,7 +51,7 @@ fun SessionPreset.toPomodoroPreset(): PomodoroPreset {
         title = name,
         description = description,
         icon = iconVector,
-        focusTimeMinutes = focusDurationMinutes
+        focusTimeMinutes = focusDurationMinutes,
     )
 }
 
@@ -80,7 +73,8 @@ data class TimerUiState(
     val selectedPreset: PomodoroPreset = defaultPomodoroPresets.first(),
     val isTopAppBarExpanded: Boolean = false,
     val paths: List<PathModel> = emptyList(),
-    val selectedPath: PathModel? = null
+    val selectedPath: PathModel? = null,
+    val showStillStudyingDialog: Boolean = false,
 ) {
     val formattedTime: String
         get() {
@@ -107,40 +101,61 @@ data class TimerUiState(
 }
 
 class TimerViewModel(
+    private val timerEngine: TimerEngine,
     private val sessionRepository: SessionRepository,
-    private val sessionProvider: SessionProvider,
     private val pathRepository: PathRepository,
     private val timerSettingsRepository: TimerSettingsRepository,
-    private val soundAndVibrationManager: SoundAndVibrationManager,
-    private val startSessionUseCase: StartSessionUseCase,
     private val switchPathUseCase: SwitchPathUseCase,
-    private val interruptSessionUseCase: InterruptSessionUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimerUiState())
     val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
 
-    private var tickerJob: Job? = null
-
     init {
-        observeSettings()
+        observeEngineState()
         observeStats()
         observePaths()
-        startTickerLoop()
     }
 
-    private fun observeSettings() {
-        timerSettingsRepository.settingsFlow.onEach { settings ->
-            dispatchEvent(
-                TimerEvent.UpdateSettings(
-                    autoStartRest = settings.autoStartRest,
-                    autoStartNextFocus = settings.autoStartNextFocus,
-                    softFinish = settings.softFinish
+    private fun observeEngineState() {
+        timerEngine.stateFlow.onEach { state ->
+            val totalTime = when (state.phase) {
+                TimerPhase.Rest -> {
+                    val longRest = state.plan.longRestDurationMinutes
+                    val isLongRest = (state.currentCycle >= state.plan.cyclesPerRound) && (longRest != null)
+                    val minutes = if (isLongRest && (longRest != null)) longRest else state.plan.restDurationMinutes
+                    minutes * 60 * 1000L
+                }
+                else -> (state.plan.focusDurationMinutes ?: 0) * 60 * 1000L
+            }
+
+            val progress = when (state.phase) {
+                TimerPhase.Focus -> if (totalTime > 0) (1f - (state.timeRemainingMs.toFloat() / totalTime)).coerceIn(0f, 1f) else 1f
+                TimerPhase.Rest -> if (totalTime > 0) (1f - (state.timeRemainingMs.toFloat() / totalTime)).coerceIn(0f, 1f) else 1f
+                TimerPhase.SoftFinishFocus -> 1f
+                else -> 0f
+            }
+
+            val label = when (state.phase) {
+                TimerPhase.Idle -> "Ready To Begin"
+                TimerPhase.Focus -> if (state.plan.isOpenEnded) "Stopwatch Active" else "Focusing"
+                TimerPhase.SoftFinishFocus -> "Overtime Focus"
+                TimerPhase.ReadyToRest -> "Ready To Rest"
+                TimerPhase.Rest -> "Resting"
+                TimerPhase.ReadyToFocus -> "Ready To Focus"
+            }
+
+            _uiState.update { ui ->
+                ui.copy(
+                    timerState = state,
+                    currentTimeMillis = state.timeRemainingMs,
+                    totalTimeMillis = totalTime,
+                    timerLabel = label,
+                    currentCycle = state.currentCycle,
+                    totalCycles = state.plan.cyclesPerRound,
+                    isRunning = state.phase == TimerPhase.Focus || state.phase == TimerPhase.SoftFinishFocus || state.phase == TimerPhase.Rest,
+                    progress = progress
                 )
-            )
-            val matchedPreset = DefaultSessionPresets.ALL.find { it.id == settings.lastUsedPresetId } ?: DefaultSessionPresets.CLASSIC_POMODORO
-            _uiState.update { state ->
-                state.copy(selectedPreset = matchedPreset.toPomodoroPreset())
             }
         }.launchIn(viewModelScope)
     }
@@ -178,123 +193,23 @@ class TimerViewModel(
         }.launchIn(viewModelScope)
     }
 
-    private fun startTickerLoop() {
-        tickerJob?.cancel()
-        tickerJob = viewModelScope.launch {
-            while (true) {
-                delay(1000L)
-                dispatchEvent(TimerEvent.Tick(1000L))
-            }
-        }
-    }
-
-    fun dispatchEvent(event: TimerEvent) {
-        val currentState = _uiState.value.timerState
-        val (nextState, effects) = reduceTimerState(currentState, event)
-
-        val totalTime = when (nextState.phase) {
-            TimerPhase.Rest -> (if (nextState.currentCycle >= nextState.plan.cyclesPerRound && nextState.plan.longRestDurationMinutes != null) nextState.plan.longRestDurationMinutes!! else nextState.plan.restDurationMinutes) * 60 * 1000L
-            else -> (nextState.plan.focusDurationMinutes ?: 0) * 60 * 1000L
-        }
-
-        val progress = when (nextState.phase) {
-            TimerPhase.Focus -> if (totalTime > 0) (1f - (nextState.timeRemainingMs.toFloat() / totalTime)).coerceIn(0f, 1f) else 1f
-            TimerPhase.Rest -> if (totalTime > 0) (1f - (nextState.timeRemainingMs.toFloat() / totalTime)).coerceIn(0f, 1f) else 1f
-            TimerPhase.SoftFinishFocus -> 1f
-            else -> 0f
-        }
-
-        val label = when (nextState.phase) {
-            TimerPhase.Idle -> "Ready To Begin"
-            TimerPhase.Focus -> if (nextState.plan.isOpenEnded) "Stopwatch Active" else "Focusing"
-            TimerPhase.SoftFinishFocus -> "Overtime Focus"
-            TimerPhase.ReadyToRest -> "Ready To Rest"
-            TimerPhase.Rest -> "Resting"
-            TimerPhase.ReadyToFocus -> "Ready To Focus"
-        }
-
-        _uiState.update { ui ->
-            ui.copy(
-                timerState = nextState,
-                currentTimeMillis = nextState.timeRemainingMs,
-                totalTimeMillis = totalTime,
-                timerLabel = label,
-                currentCycle = nextState.currentCycle,
-                totalCycles = nextState.plan.cyclesPerRound,
-                isRunning = nextState.phase == TimerPhase.Focus || nextState.phase == TimerPhase.SoftFinishFocus || nextState.phase == TimerPhase.Rest,
-                progress = progress
-            )
-        }
-
-        executeEffects(effects)
-    }
-
-    private fun executeEffects(effects: List<TimerEffect>) {
-        viewModelScope.launch {
-            effects.forEach { effect ->
-                when (effect) {
-                    is TimerEffect.PlayChime -> {
-                        soundAndVibrationManager.playChimeAndVibrate()
-                    }
-                    is TimerEffect.StartDomainSession -> {
-                        val pathId = _uiState.value.selectedPath?.id ?: 1
-                        val sessionId = startSessionUseCase(
-                            locationId = null,
-                            plannedDurationMinutes = effect.plannedDurationMinutes,
-                            initialPathId = pathId
-                        )
-                        dispatchEvent(TimerEvent.SessionStarted(sessionId))
-                    }
-                    is TimerEffect.FinishDomainSession -> {
-                        sessionRepository.finishSession(effect.sessionId)
-                        timerSettingsRepository.clearActiveSession()
-                    }
-                    is TimerEffect.InterruptDomainSession -> {
-                        interruptSessionUseCase(effect.sessionId)
-                    }
-                    is TimerEffect.FinishDomainSessionAtTime -> {
-                        val instant = java.time.Instant.ofEpochMilli(effect.endAtEpochMs)
-                        sessionRepository.finishSessionAtTime(effect.sessionId, instant, false, effect.pausedDurationMs)
-                        timerSettingsRepository.clearActiveSession()
-                    }
-                    is TimerEffect.AutoClose24HourCap -> {
-                        val instant = java.time.Instant.ofEpochMilli(effect.capEndAtEpochMs)
-                        sessionRepository.finishSessionAtTime(effect.sessionId, instant, true, effect.pausedDurationMs)
-                        timerSettingsRepository.clearActiveSession()
-                    }
-                }
-            }
-        }
-    }
-
     fun toggleTimer() {
-        val phase = _uiState.value.timerState.phase
-        when (phase) {
-            TimerPhase.Idle, TimerPhase.ReadyToFocus, TimerPhase.ReadyToRest -> dispatchEvent(TimerEvent.Start)
-            TimerPhase.Focus, TimerPhase.Rest -> {
-                if (_uiState.value.timerState.isPaused) {
-                    dispatchEvent(TimerEvent.Resume)
-                } else {
-                    dispatchEvent(TimerEvent.Pause)
-                }
-            }
-            TimerPhase.SoftFinishFocus -> dispatchEvent(TimerEvent.FinishSoftFocus)
-        }
+        timerEngine.toggleTimer()
     }
 
     fun resetTimer() {
-        dispatchEvent(TimerEvent.Stop)
+        timerEngine.stopTimer()
     }
 
     fun skipTimer() {
-        dispatchEvent(TimerEvent.Skip)
+        timerEngine.skipPhase()
     }
 
     fun selectPreset(preset: PomodoroPreset) {
         if (_uiState.value.isRunning) return
 
         val matched = DefaultSessionPresets.ALL.find { it.name.equals(preset.title, ignoreCase = true) } ?: DefaultSessionPresets.CLASSIC_POMODORO
-        dispatchEvent(TimerEvent.SelectPlan(matched.toTimerPlan()))
+        timerEngine.selectPlan(matched.toTimerPlan())
 
         viewModelScope.launch {
             timerSettingsRepository.updateSettings(lastUsedPresetId = matched.id)
@@ -320,5 +235,19 @@ class TimerViewModel(
 
     fun toggleTopAppBar() {
         _uiState.update { it.copy(isTopAppBarExpanded = !it.isTopAppBarExpanded) }
+    }
+
+    fun confirmKeepGoing() {
+        timerEngine.dispatchEvent(TimerEvent.KeepGoingConfirmed)
+        _uiState.update { it.copy(showStillStudyingDialog = false) }
+    }
+
+    fun stopAtTime(endAtEpochMs: Long) {
+        timerEngine.dispatchEvent(TimerEvent.StopAtTime(endAtEpochMs))
+        _uiState.update { it.copy(showStillStudyingDialog = false) }
+    }
+
+    fun dismissDialog() {
+        _uiState.update { it.copy(showStillStudyingDialog = false) }
     }
 }

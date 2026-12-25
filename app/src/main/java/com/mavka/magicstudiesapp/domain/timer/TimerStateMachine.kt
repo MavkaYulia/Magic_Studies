@@ -108,6 +108,8 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
                         isPaused = false,
                         timeRemainingMs = initialTime,
                         overtimeMs = 0L,
+                        pausedDurationMs = 0L,
+                        pausedAtEpochMs = null,
                         lastConfirmedAtEpochMs = System.currentTimeMillis()
                     ) to effects
                 }
@@ -151,7 +153,7 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
         }
 
         is TimerEvent.Stop -> {
-            if (state.activeSessionId != null && (state.phase == TimerPhase.Focus || state.phase == TimerPhase.SoftFinishFocus)) {
+            if (state.activeSessionId != null && (state.phase == TimerPhase.Focus || state.phase == TimerPhase.SoftFinishFocus || state.phase == TimerPhase.Rest)) {
                 if (state.plan.isOpenEnded) {
                     effects.add(TimerEffect.FinishDomainSession(state.activeSessionId))
                 } else {
@@ -166,6 +168,7 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
                 timeRemainingMs = resetTime,
                 overtimeMs = 0L,
                 activeSessionId = null,
+                pausedDurationMs = 0L,
                 pausedAtEpochMs = null
             ) to effects
         }
@@ -182,6 +185,7 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
                 timeRemainingMs = resetTime,
                 overtimeMs = 0L,
                 activeSessionId = null,
+                pausedDurationMs = 0L,
                 pausedAtEpochMs = null
             ) to effects
         }
@@ -192,17 +196,13 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
             } else {
                 when (state.phase) {
                     TimerPhase.Focus, TimerPhase.SoftFinishFocus -> {
-                        if (state.activeSessionId != null) {
-                            effects.add(TimerEffect.InterruptDomainSession(state.activeSessionId))
-                        }
                         effects.add(TimerEffect.PlayChime)
                         val restDuration = getRestDurationMs(state)
                         state.copy(
                             phase = TimerPhase.Rest,
                             isPaused = false,
                             timeRemainingMs = restDuration,
-                            overtimeMs = 0L,
-                            activeSessionId = null
+                            overtimeMs = 0L
                         ) to effects
                     }
                     TimerPhase.Rest, TimerPhase.ReadyToRest -> {
@@ -216,24 +216,19 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
 
         is TimerEvent.FinishSoftFocus -> {
             if (state.phase == TimerPhase.SoftFinishFocus) {
-                if (state.activeSessionId != null) {
-                    effects.add(TimerEffect.FinishDomainSession(state.activeSessionId))
-                }
                 if (state.autoStartRest) {
                     val restDuration = getRestDurationMs(state)
                     state.copy(
                         phase = TimerPhase.Rest,
                         isPaused = false,
                         timeRemainingMs = restDuration,
-                        overtimeMs = 0L,
-                        activeSessionId = null
+                        overtimeMs = 0L
                     ) to effects
                 } else {
                     state.copy(
                         phase = TimerPhase.ReadyToRest,
                         isPaused = false,
-                        overtimeMs = 0L,
-                        activeSessionId = null
+                        overtimeMs = 0L
                     ) to effects
                 }
             } else {
@@ -243,11 +238,7 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
 
         is TimerEvent.Tick -> {
             if (state.isPaused || state.phase == TimerPhase.Idle || state.phase == TimerPhase.ReadyToRest || state.phase == TimerPhase.ReadyToFocus) {
-                if (state.isPaused) {
-                    state.copy(pausedDurationMs = state.pausedDurationMs + event.deltaMs) to emptyList()
-                } else {
-                    state to emptyList()
-                }
+                state to emptyList()
             } else {
                 when (state.phase) {
                     TimerPhase.Focus -> {
@@ -264,23 +255,18 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
                                         overtimeMs = -newRemaining
                                     ) to effects
                                 } else {
-                                    if (state.activeSessionId != null) {
-                                        effects.add(TimerEffect.FinishDomainSession(state.activeSessionId))
-                                    }
                                     if (state.autoStartRest) {
                                         val restDuration = getRestDurationMs(state)
                                         state.copy(
                                             phase = TimerPhase.Rest,
                                             timeRemainingMs = restDuration,
-                                            overtimeMs = 0L,
-                                            activeSessionId = null
+                                            overtimeMs = 0L
                                         ) to effects
                                     } else {
                                         state.copy(
                                             phase = TimerPhase.ReadyToRest,
                                             timeRemainingMs = 0L,
-                                            overtimeMs = 0L,
-                                            activeSessionId = null
+                                            overtimeMs = 0L
                                         ) to effects
                                     }
                                 }
@@ -311,13 +297,16 @@ fun reduceTimerState(state: TimerState, event: TimerEvent): Pair<TimerState, Lis
 private fun getRestDurationMs(state: TimerState): Long {
     val longRest = state.plan.longRestDurationMinutes
     val isLongRest = (state.currentCycle >= state.plan.cyclesPerRound) && (longRest != null)
-    val minutes = if (isLongRest && longRest != null) longRest else state.plan.restDurationMinutes
+    val minutes = if (isLongRest && (longRest != null)) longRest else state.plan.restDurationMinutes
     return minutes * 60 * 1000L
 }
 
 private fun advanceAfterRest(state: TimerState, effects: MutableList<TimerEffect>): Pair<TimerState, List<TimerEffect>> {
     val defaultTime = state.plan.focusDurationMinutes?.times(60 * 1000L) ?: 0L
     return if (state.currentCycle >= state.plan.cyclesPerRound) {
+        if (state.activeSessionId != null) {
+            effects.add(TimerEffect.FinishDomainSession(state.activeSessionId))
+        }
         state.copy(
             phase = TimerPhase.Idle,
             currentCycle = 1,
@@ -327,19 +316,16 @@ private fun advanceAfterRest(state: TimerState, effects: MutableList<TimerEffect
     } else {
         val nextCycle = state.currentCycle + 1
         if (state.autoStartNextFocus) {
-            effects.add(TimerEffect.StartDomainSession(state.plan.plannedDurationMinutes))
             state.copy(
                 phase = TimerPhase.Focus,
                 currentCycle = nextCycle,
-                timeRemainingMs = defaultTime,
-                activeSessionId = null
+                timeRemainingMs = defaultTime
             ) to effects
         } else {
             state.copy(
                 phase = TimerPhase.ReadyToFocus,
                 currentCycle = nextCycle,
-                timeRemainingMs = defaultTime,
-                activeSessionId = null
+                timeRemainingMs = defaultTime
             ) to effects
         }
     }

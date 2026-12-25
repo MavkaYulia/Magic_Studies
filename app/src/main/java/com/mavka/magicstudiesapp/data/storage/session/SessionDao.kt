@@ -73,7 +73,7 @@ interface SessionDao {
     suspend fun deleteSession(sessionId: Long)
 
     @Query("""
-        SELECT p.*, SUM(COALESCE(s.end_at, :nowMillis) - s.start_at) as totalFocusTimeMillis
+        SELECT p.*, SUM((COALESCE(s.end_at, :nowMillis) - s.start_at) - s.paused_duration_ms) as totalFocusTimeMillis
         FROM paths p
         LEFT JOIN session_path_segments s ON p.id = s.path_id
         GROUP BY p.id
@@ -82,6 +82,10 @@ interface SessionDao {
 
     @Transaction
     suspend fun startSession(session: SessionEntity, initialSegment: SessionPathSegmentEntity): Long {
+        val active = getActiveSession()
+        if (active != null) {
+            return active.id
+        }
         val sessionId = insertSession(session)
         insertSegment(initialSegment.copy(sessionId = sessionId))
         return sessionId
@@ -105,9 +109,12 @@ interface SessionDao {
     @Transaction
     suspend fun finishSession(sessionId: Long, endAt: Instant, isInterrupted: Boolean) {
         val session = getSessionById(sessionId)
-        session?.let {
-            updateSession(it.copy(endAt = endAt, isInterrupted = isInterrupted))
+        if (session == null || session.endAt != null) {
+            // Already finished or doesn't exist; idempotent safeguard
+            return
         }
+        updateSession(session.copy(endAt = endAt, isInterrupted = isInterrupted))
+
         val activeSegment = getActivePathSegment(sessionId)
         activeSegment?.let {
             updateSegment(it.copy(endAt = endAt))
@@ -117,13 +124,15 @@ interface SessionDao {
     @Transaction
     suspend fun finishSessionAtTime(sessionId: Long, endAt: Instant, isInterrupted: Boolean, pausedDurationMs: Long? = null) {
         val session = getSessionById(sessionId)
-        session?.let {
-            val finalPausedMs = pausedDurationMs ?: it.pausedDurationMs
-            updateSession(it.copy(endAt = endAt, isInterrupted = isInterrupted, pausedDurationMs = finalPausedMs))
+        if (session == null || session.endAt != null) {
+            // Already finished or doesn't exist; idempotent safeguard
+            return
         }
+        val finalPausedMs = pausedDurationMs ?: session.pausedDurationMs
+        updateSession(session.copy(endAt = endAt, isInterrupted = isInterrupted, pausedDurationMs = finalPausedMs))
+
         val activeSegment = getActivePathSegment(sessionId)
         activeSegment?.let {
-            val finalPausedMs = pausedDurationMs ?: it.pausedDurationMs
             updateSegment(it.copy(endAt = endAt, pausedDurationMs = finalPausedMs))
         }
     }

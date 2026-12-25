@@ -5,16 +5,21 @@ import com.mavka.magicstudiesapp.data.mapper.IconMapper
 import com.mavka.magicstudiesapp.data.repository.PathRepositoryImpl
 import com.mavka.magicstudiesapp.data.repository.SessionRepositoryImpl
 import com.mavka.magicstudiesapp.data.repository.TimerSettingsRepositoryImpl
+import com.mavka.magicstudiesapp.data.service.AlarmSchedulerImpl
 import com.mavka.magicstudiesapp.data.service.SoundAndVibrationManager
+import com.mavka.magicstudiesapp.data.service.TimerServiceControllerImpl
 import com.mavka.magicstudiesapp.data.storage.AppDatabase
 import com.mavka.magicstudiesapp.data.storage.MIGRATION_6_7
 import com.mavka.magicstudiesapp.data.storage.MIGRATION_7_8
+import com.mavka.magicstudiesapp.domain.provider.AlarmScheduler
 import com.mavka.magicstudiesapp.domain.provider.PathIconProvider
 import com.mavka.magicstudiesapp.domain.provider.PathOverviewProvider
 import com.mavka.magicstudiesapp.domain.provider.SessionProvider
+import com.mavka.magicstudiesapp.domain.provider.TimerServiceController
 import com.mavka.magicstudiesapp.domain.repository.PathRepository
 import com.mavka.magicstudiesapp.domain.repository.SessionRepository
 import com.mavka.magicstudiesapp.domain.repository.TimerSettingsRepository
+import com.mavka.magicstudiesapp.domain.timer.TimerEngine
 import com.mavka.magicstudiesapp.domain.usecase.InterruptSessionUseCase
 import com.mavka.magicstudiesapp.domain.usecase.RecoverZombieSessionsUseCase
 import com.mavka.magicstudiesapp.domain.usecase.StartSessionUseCase
@@ -65,10 +70,29 @@ fun dataModule(applicationScope: CoroutineScope) = module {
         TimerSettingsRepositoryImpl(androidContext())
     }
 
+    single<AlarmScheduler> {
+        AlarmSchedulerImpl(androidContext())
+    }
+
+    single<TimerServiceController> {
+        TimerServiceControllerImpl(androidContext())
+    }
+
     single {
         SoundAndVibrationManager(
             androidContext(),
             get()
+        )
+    }
+
+    single {
+        TimerEngine(
+            sessionRepository = get(),
+            timerSettingsRepository = get(),
+            soundAndVibrationManager = get(),
+            alarmScheduler = get(),
+            timerServiceController = get(),
+            scope = applicationScope
         )
     }
 
