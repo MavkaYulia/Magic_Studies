@@ -1,11 +1,11 @@
 package com.mavka.magicstudiesapp.presentation.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MailOutline
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Castle
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.ui.graphics.vector.ImageVector
 
 data class NavigationItem(
@@ -15,30 +15,29 @@ data class NavigationItem(
 )
 
 val navigationItems = listOf(
-
     NavigationItem(
         title = "Atlas",
-        icon = Icons.Default.LocationOn,
+        icon = Icons.Outlined.Explore,
         route = Screen.Atlas
     ),
     NavigationItem(
         title = "Paths",
-        icon = Icons.Default.MailOutline,
+        icon = Icons.Outlined.AutoStories,
         route = Screen.Paths
     ),
     NavigationItem(
-        title = "CentralHall",
-        icon = Icons.Default.Home,
+        title = "Hall",
+        icon = Icons.Outlined.Castle,
         route = Screen.CentralHall
     ),
     NavigationItem(
         title = "Timer",
-        icon = Icons.Default.Notifications,
+        icon = Icons.Outlined.Timer,
         route = Screen.Timer
     ),
     NavigationItem(
-        title = "Music",
-        icon = Icons.Default.Star,
+        title = "Bard",
+        icon = Icons.Outlined.MusicNote,
         route = Screen.Music
     ),
 )
