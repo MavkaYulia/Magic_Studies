@@ -1,6 +1,5 @@
 package com.mavka.magicstudiesapp.data.service
 
-import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -10,26 +9,21 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.mavka.magicstudiesapp.R
-import com.mavka.magicstudiesapp.data.receiver.TimerBroadcastReceiver
-import com.mavka.magicstudiesapp.domain.models.SessionModel
-import com.mavka.magicstudiesapp.domain.provider.SessionProvider
-import com.mavka.magicstudiesapp.domain.repository.SessionRepository
+import com.mavka.magicstudiesapp.domain.timer.TimerEngine
+import com.mavka.magicstudiesapp.domain.timer.TimerPhase
 import com.mavka.magicstudiesapp.presentation.MainActivity
 import com.mavka.magicstudiesapp.presentation.MagicApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
-import java.time.Duration
-import java.time.Instant
 
 class SessionTimerService : Service() {
 
-    private val sessionRepository: SessionRepository by inject()
-    private val sessionProvider: SessionProvider by inject()
+    private val timerEngine: TimerEngine by inject()
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observationJob: Job? = null
@@ -39,65 +33,55 @@ class SessionTimerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                serviceScope.launch {
-                    val activeSession = sessionRepository.getActiveSession()
-                    if (activeSession?.isOpenEnded == true) {
-                        sessionRepository.finishSession(activeSession.id)
-                    } else if (activeSession != null) {
-                        sessionRepository.interruptSession(activeSession.id)
-                    }
-                    stopSelf()
-                }
+                timerEngine.stopTimer()
+                stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_SKIP -> {
-                serviceScope.launch {
-                    val activeSession = sessionRepository.getActiveSession()
-                    if (activeSession != null) {
-                        sessionRepository.finishSession(activeSession.id)
-                    }
-                }
+                timerEngine.skipPhase()
+            }
+            ACTION_TOGGLE_PAUSE -> {
+                timerEngine.toggleTimer()
             }
         }
 
-        startForeground(NOTIFICATION_ID, createNotification(null, "Focusing", "Starting timer..."))
-        observeSession()
+        startForeground(NOTIFICATION_ID, createNotification("Focus Session", "Starting timer..."))
+        observeEngineState()
         return START_STICKY
     }
 
-    private fun observeSession() {
+    private fun observeEngineState() {
         observationJob?.cancel()
         observationJob = serviceScope.launch {
-            combine(
-                sessionRepository.observeActiveSession(),
-                sessionProvider.observeRemainingTimeMillis(),
-            ) { session, remainingTime ->
-                session to remainingTime
-            }.collect { (session, remainingTime) ->
-                if (session == null) {
+            timerEngine.stateFlow.collectLatest { state ->
+                if (state.phase == TimerPhase.Idle) {
                     stopSelf()
                 } else {
-                    val title = if (session.isOpenEnded) "Stopwatch Session Active" else "Focus Session Active"
-                    val contentText = if (session.isOpenEnded) {
+                    val isOpenEnded = state.plan.isOpenEnded
+                    val title = if (isOpenEnded) "Stopwatch Session Active" else "Focus Session Active"
+                    val remainingTimeMillis = state.timeRemainingMs
+                    val minutes = (remainingTimeMillis / 1000) / 60
+                    val seconds = (remainingTimeMillis / 1000) % 60
+
+                    val contentText = if (isOpenEnded) {
                         "Focus time running"
+                    } else if (state.isPaused) {
+                        "Paused (%02d:%02d)".format(minutes, seconds)
                     } else {
-                        val minutes = (remainingTime / 1000) / 60
-                        val seconds = (remainingTime / 1000) % 60
                         "Time remaining: %02d:%02d".format(minutes, seconds)
                     }
-                    updateNotification(session, title, contentText)
-                    scheduleAlarmIfNeeded(session)
+                    updateNotification(title, contentText)
                 }
             }
         }
     }
 
-    private fun updateNotification(session: SessionModel, title: String, contentText: String) {
+    private fun updateNotification(title: String, contentText: String) {
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(NOTIFICATION_ID, createNotification(session, title, contentText))
+        notificationManager.notify(NOTIFICATION_ID, createNotification(title, contentText))
     }
 
-    private fun createNotification(session: SessionModel?, title: String, contentText: String): Notification {
+    private fun createNotification(title: String, contentText: String): Notification {
         val mainIntent = Intent(this, MainActivity::class.java)
         val mainPendingIntent = PendingIntent.getActivity(
             this, 0, mainIntent, PendingIntent.FLAG_IMMUTABLE
@@ -110,6 +94,16 @@ class SessionTimerService : Service() {
             this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE
         )
 
+        val toggleIntent = Intent(this, SessionTimerService::class.java).apply {
+            action = ACTION_TOGGLE_PAUSE
+        }
+        val togglePendingIntent = PendingIntent.getService(
+            this, 2, toggleIntent, PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val state = timerEngine.stateFlow.value
+        val isOpenEnded = state.plan.isOpenEnded
+
         val builder = NotificationCompat.Builder(this, MagicApplication.TIMER_CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(contentText)
@@ -117,53 +111,26 @@ class SessionTimerService : Service() {
             .setContentIntent(mainPendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .addAction(
+                if (state.isPaused) R.drawable.ic_clock else R.drawable.ic_chevron_right,
+                if (state.isPaused) "Resume" else "Pause",
+                togglePendingIntent
+            )
             .addAction(R.drawable.ic_clock, "Stop", stopPendingIntent)
 
-        if ((session != null) && session.isOpenEnded) {
+        if (isOpenEnded) {
             builder.setUsesChronometer(true)
-                .setWhen(session.startAt.toEpochMilli())
-        } else if ((session != null) && !session.isOpenEnded) {
+        } else {
             val skipIntent = Intent(this, SessionTimerService::class.java).apply {
                 action = ACTION_SKIP
             }
             val skipPendingIntent = PendingIntent.getService(
-                this, 2, skipIntent, PendingIntent.FLAG_IMMUTABLE
+                this, 3, skipIntent, PendingIntent.FLAG_IMMUTABLE
             )
             builder.addAction(R.drawable.ic_chevron_right, "Skip", skipPendingIntent)
         }
 
         return builder.build()
-    }
-
-    private fun scheduleAlarmIfNeeded(session: SessionModel) {
-        val plannedMinutes = session.plannedDurationMinutes ?: return
-        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
-        val intent = Intent(this, TimerBroadcastReceiver::class.java).apply {
-            putExtra(TimerBroadcastReceiver.EXTRA_SESSION_ID, session.id)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            this, session.id.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val plannedEnd = session.startAt.plus(Duration.ofMinutes(plannedMinutes.toLong()))
-        val triggerAtMillis = plannedEnd.toEpochMilli()
-
-        if (Instant.now().isBefore(plannedEnd)) {
-            val canScheduleExact = alarmManager.canScheduleExactAlarms()
-            if (canScheduleExact) {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-            } else {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-            }
-        }
     }
 
     override fun onDestroy() {
@@ -175,6 +142,7 @@ class SessionTimerService : Service() {
         private const val NOTIFICATION_ID = 1001
         const val ACTION_STOP = "com.mavka.magicstudiesapp.ACTION_STOP"
         const val ACTION_SKIP = "com.mavka.magicstudiesapp.ACTION_SKIP"
+        const val ACTION_TOGGLE_PAUSE = "com.mavka.magicstudiesapp.ACTION_TOGGLE_PAUSE"
 
         fun start(context: Context) {
             val intent = Intent(context, SessionTimerService::class.java)

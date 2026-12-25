@@ -23,7 +23,7 @@ class TimerStateMachineTest {
     }
 
     @Test
-    fun `focus tick reaches zero with autoStartRest=true completes session and enters rest`() {
+    fun `focus tick reaches zero with autoStartRest=true enters rest phase without closing session yet`() {
         val focusState = TimerState(
             phase = TimerPhase.Focus,
             timeRemainingMs = 1000L,
@@ -34,9 +34,9 @@ class TimerStateMachineTest {
 
         assertEquals(TimerPhase.Rest, nextState.phase)
         assertEquals(5 * 60 * 1000L, nextState.timeRemainingMs) // 5 min rest
-        assertEquals(2, effects.size)
+        assertEquals(1, effects.size)
         assertTrue(effects.any { it is TimerEffect.PlayChime })
-        assertTrue(effects.any { it is TimerEffect.FinishDomainSession && it.sessionId == 42L })
+        assertFalse(effects.any { it is TimerEffect.FinishDomainSession }) // Session stays active during Rest!
     }
 
     @Test
@@ -52,7 +52,7 @@ class TimerStateMachineTest {
         assertEquals(TimerPhase.ReadyToRest, nextState.phase)
         assertEquals(0L, nextState.timeRemainingMs)
         assertTrue(effects.any { it is TimerEffect.PlayChime })
-        assertTrue(effects.any { it is TimerEffect.FinishDomainSession })
+        assertFalse(effects.any { it is TimerEffect.FinishDomainSession })
     }
 
     @Test
@@ -67,18 +67,18 @@ class TimerStateMachineTest {
 
         assertEquals(TimerPhase.SoftFinishFocus, state1.phase)
         assertTrue(effects1.any { it is TimerEffect.PlayChime })
-        assertFalse(effects1.any { it is TimerEffect.FinishDomainSession }) // Not finished yet!
+        assertFalse(effects1.any { it is TimerEffect.FinishDomainSession })
 
         val (state2, _) = reduceTimerState(state1, TimerEvent.Tick(5000L))
         assertEquals(5000L, state2.overtimeMs)
 
         val (state3, effects3) = reduceTimerState(state2, TimerEvent.FinishSoftFocus)
         assertEquals(TimerPhase.Rest, state3.phase)
-        assertTrue(effects3.any { it is TimerEffect.FinishDomainSession && it.sessionId == 42L })
+        assertFalse(effects3.any { it is TimerEffect.FinishDomainSession }) // Session stays active during Rest!
     }
 
     @Test
-    fun `skip during focus interrupts session and starts rest`() {
+    fun `skip during focus starts rest phase without closing session`() {
         val focusState = TimerState(
             phase = TimerPhase.Focus,
             activeSessionId = 42L
@@ -86,8 +86,8 @@ class TimerStateMachineTest {
         val (nextState, effects) = reduceTimerState(focusState, TimerEvent.Skip)
 
         assertEquals(TimerPhase.Rest, nextState.phase)
-        assertTrue(effects.any { it is TimerEffect.InterruptDomainSession && it.sessionId == 42L })
         assertTrue(effects.any { it is TimerEffect.PlayChime })
+        assertFalse(effects.any { it is TimerEffect.FinishDomainSession })
     }
 
     @Test
@@ -105,18 +105,20 @@ class TimerStateMachineTest {
     }
 
     @Test
-    fun `rest tick to zero at final cycle 4 of 4 resets to idle and cycle 1`() {
+    fun `rest tick to zero at final cycle 4 of 4 finishes session and resets to idle`() {
         val restState = TimerState(
             phase = TimerPhase.Rest,
             currentCycle = 4,
             plan = DefaultSessionPresets.CLASSIC_POMODORO.toTimerPlan(),
-            timeRemainingMs = 1000L
+            timeRemainingMs = 1000L,
+            activeSessionId = 42L
         )
         val (nextState, effects) = reduceTimerState(restState, TimerEvent.Tick(1000L))
 
         assertEquals(TimerPhase.Idle, nextState.phase)
         assertEquals(1, nextState.currentCycle)
         assertTrue(effects.any { it is TimerEffect.PlayChime })
+        assertTrue(effects.any { it is TimerEffect.FinishDomainSession && it.sessionId == 42L })
     }
 
     @Test

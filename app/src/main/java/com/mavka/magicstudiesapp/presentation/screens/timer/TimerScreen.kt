@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mavka.magicstudiesapp.domain.models.PathModel
+import com.mavka.magicstudiesapp.presentation.screens.timer.components.MagicStillStudyingDialog
 import com.mavka.magicstudiesapp.presentation.screens.timer.components.MagicTimer
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicCycleIndicator
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicExpandedBanner
@@ -45,6 +46,7 @@ import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPomodoroPr
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicSubTitle
 import com.mavka.magicstudiesapp.presentation.theme.ui.MagicStudiesAppTheme
 import org.koin.androidx.compose.koinViewModel
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +55,16 @@ fun TimerScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     MagicStudiesAppTheme {
+        if (uiState.showStillStudyingDialog) {
+            MagicStillStudyingDialog(
+                startAt = Instant.now().minusSeconds(10800), // Default 3 hours ago
+                onKeepGoing = viewModel::confirmKeepGoing,
+                onStopNow = viewModel::resetTimer,
+                onStopAtTime = { chosen -> viewModel.stopAtTime(chosen.toEpochMilli()) },
+                onDismiss = viewModel::dismissDialog
+            )
+        }
+
         TimerScreenContent(
             uiState = uiState,
             onToggleTimer = viewModel::toggleTimer,
