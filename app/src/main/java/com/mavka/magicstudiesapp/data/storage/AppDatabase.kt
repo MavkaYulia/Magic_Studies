@@ -5,6 +5,11 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.mavka.magicstudiesapp.data.storage.music.FavoriteTrackEntity
+import com.mavka.magicstudiesapp.data.storage.music.MusicDao
+import com.mavka.magicstudiesapp.data.storage.music.PlaylistEntity
+import com.mavka.magicstudiesapp.data.storage.music.PlaylistTrackEntity
+import com.mavka.magicstudiesapp.data.storage.music.TrackEntity
 import com.mavka.magicstudiesapp.data.storage.path.PathDao
 import com.mavka.magicstudiesapp.data.storage.path.PathEntity
 import com.mavka.magicstudiesapp.data.storage.path.PriorityConverter
@@ -49,14 +54,79 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `track` (
+                `id` TEXT NOT NULL,
+                `title` TEXT NOT NULL,
+                `artist` TEXT NOT NULL,
+                `genre` TEXT NOT NULL,
+                `durationMs` INTEGER NOT NULL,
+                `sourceUri` TEXT NOT NULL,
+                `sortOrder` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+        """.trimIndent())
+
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `playlist` (
+                `id` TEXT NOT NULL,
+                `name` TEXT NOT NULL,
+                `iconKey` TEXT NOT NULL,
+                `sortOrder` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+        """.trimIndent())
+
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `playlist_track` (
+                `playlistId` TEXT NOT NULL,
+                `trackId` TEXT NOT NULL,
+                `position` INTEGER NOT NULL,
+                PRIMARY KEY(`playlistId`, `trackId`),
+                FOREIGN KEY(`playlistId`) REFERENCES `playlist`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                FOREIGN KEY(`trackId`) REFERENCES `track`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_track_playlistId` ON `playlist_track` (`playlistId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_track_trackId` ON `playlist_track` (`trackId`)")
+
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `favorite_track` (
+                `trackId` TEXT NOT NULL,
+                PRIMARY KEY(`trackId`)
+            )
+        """.trimIndent())
+    }
+}
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `track` ADD COLUMN `licenseUrl` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `track` ADD COLUMN `licenseLabel` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `track` ADD COLUMN `attributionText` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `track` ADD COLUMN `sourceUrl` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `track` ADD COLUMN `coverUrl` TEXT DEFAULT NULL")
+        db.execSQL("ALTER TABLE `track` ADD COLUMN `fetchedAt` INTEGER NOT NULL DEFAULT 0")
+
+        db.execSQL("ALTER TABLE `playlist` ADD COLUMN `lastRefreshedAt` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         PathEntity::class,
         QuestEntity::class,
         SessionEntity::class,
-        SessionPathSegmentEntity::class
+        SessionPathSegmentEntity::class,
+        TrackEntity::class,
+        PlaylistEntity::class,
+        PlaylistTrackEntity::class,
+        FavoriteTrackEntity::class
     ],
-    version = 8,
+    version = 10,
     exportSchema = false
 )
 @TypeConverters(PriorityConverter::class, InstantConverter::class, IntListConverter::class)
@@ -64,5 +134,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun pathDao(): PathDao
     abstract fun sessionDao(): SessionDao
+    abstract fun musicDao(): MusicDao
 
 }

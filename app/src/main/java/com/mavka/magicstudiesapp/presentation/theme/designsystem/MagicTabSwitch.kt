@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +46,7 @@ data class PathTab(
 )
 
 @Composable
-fun MagicPathTabSwitch(
+fun MagicTabSwitch(
     modifier: Modifier = Modifier,
     selectedIndex: Int,
     items: List<PathTab>,
@@ -133,13 +132,13 @@ fun MagicPathTabSwitch(
 
 @Preview(showBackground = true)
 @Composable
-private fun MagicPathTabSwitchPreview() {
+private fun MagicTabSwitchPreview() {
     val tabs = listOf(
         PathTab("Paths", Icons.Default.Book),
         PathTab("Tome", Icons.Default.QueryStats)
     )
     MagicStudiesAppTheme {
-        MagicPathTabSwitch(
+        MagicTabSwitch(
             modifier = Modifier.fillMaxWidth(),
             selectedIndex = 0,
             items = tabs,

@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.mavka.magicstudiesapp.presentation.screens.paths.stats.StatsScreen
-import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicPathTabSwitch
+import com.mavka.magicstudiesapp.presentation.theme.designsystem.MagicTabSwitch
 import com.mavka.magicstudiesapp.presentation.theme.designsystem.PathTab
 import kotlinx.coroutines.launch
 
@@ -28,7 +28,7 @@ fun PathContainer(
     val coroutineScope = rememberCoroutineScope()
 
     Column(modifier = Modifier.fillMaxSize()) {
-        MagicPathTabSwitch(
+        MagicTabSwitch(
             modifier = Modifier.fillMaxWidth(),
             selectedIndex = pagerState.currentPage,
             items = tabs,
